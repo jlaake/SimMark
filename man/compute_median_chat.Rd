@@ -15,6 +15,7 @@ compute_median_chat(
   lrdata = NULL,
   failures = 0,
   drop = 0.5,
+  debug = FALSE,
   ...
 )
 }
@@ -38,6 +39,8 @@ compute_median_chat(
 \item{failures}{number of failures in previous run if running with new points}
 
 \item{drop}{percentage of extreme values to drop on ends of data}
+
+\item{debug}{if TRUE, gives intermediate results and saves some files; only needed for developer}
 
 \item{...}{any additional arguments are passed to simmark}
 }

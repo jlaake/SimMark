@@ -13,6 +13,7 @@
 #' @param lrdata logistic regression data if re-running with new points otherwise NULL
 #' @param failures number of failures in previous run if running with new points
 #' @param drop percentage of extreme values to drop on ends of data
+#' @param debug if TRUE, gives intermediate results and saves some files; only needed for developer
 #' @param ... any additional arguments are passed to simmark
 #' @return list of results for median chat calculation including median chat estimate,lrmod the fitted logistic 
 #' regression model,obs_prop which is the proportion of samples less than observed chat, lrdata which is the
@@ -20,7 +21,7 @@
 #' var_chat the variance of the estimated median chat, and ci the 95% inverse conf interval.
 #' @author Jeff Laake
 #' @export
-compute_median_chat=function(model,ddl=NULL,chat.range=c(1,3),npts=10,nsample=10,plot=TRUE,show=TRUE,lrdata=NULL,failures=0,drop=0.5,...)
+compute_median_chat=function(model,ddl=NULL,chat.range=c(1,3),npts=10,nsample=10,plot=TRUE,show=TRUE,lrdata=NULL,failures=0,drop=0.5,debug=FALSE,...)
 {
   dummy=setup.model(model$model,1,1)
   if(!dummy$chat)stop("This model is not supported for median chat calculation")
@@ -38,14 +39,25 @@ compute_median_chat=function(model,ddl=NULL,chat.range=c(1,3),npts=10,nsample=10
   {
     chat=chat.range[1]+(i-1)*(chat.range[2]-chat.range[1])/(npts+1)
     if(i==1)
+    {
       test=simmark(model$data,ddl=ddl,releases=releases,beta=beta.values,model.parameters=model$model.parameters,
-                   numsims=nsample,chat=chat,silent=TRUE,invisible=TRUE,delete=TRUE,keep.input=TRUE,...)
-    else
+                   numsims=nsample,chat=chat,silent=TRUE,invisible=TRUE,keep.input=TRUE,...)
+      if(is.null(test$simresults))
+        stop(paste("Problem with simulation. Look at output file ",test$output,".out",sep=""))
+      else
+        if(!debug)
+        {
+           unlink(paste(test$output,".out",sep=""))
+           unlink(paste(test$output,".inp",sep=""))
+        }
+    } else
     {
       test$input[1]=gsub(paste("chat = ",prev.chat,sep=""),paste("chat = ",chat,sep=""),test$input[1])
       test<-suppressMessages(run.simmark.model(test,invisible=TRUE,threads=-1,ignore.stderr=TRUE,keep.input=TRUE,simfile=test$simfile,delete=TRUE))
     }
+   
     simchat=test$simresults[,"Deviance"]/test$simresults[,"df.dev"]
+    if(debug)cat("\nTrue chat = ",chat,"\n Observed chats= ",simchat,"\n")
     failed=is.nan(simchat)
     failures=failures+sum(failed)
     y=sum(as.numeric(simchat[!failed]<observed.chat))
@@ -104,6 +116,7 @@ compute_median_chat=function(model,ddl=NULL,chat.range=c(1,3),npts=10,nsample=10
 #' @param plot if TRUE plots observed and predicted values and conf interval for logistic regression
 #' @param show if TRUE shows simulation progress
 #' @param drop percentage of extreme values to drop on ends of data
+#' @param debug if TRUE, gives intermediate results and saves some files; only needed for developer
 #' @param ... any additional arguments are passed to simmark via compute_median_chat
 #' @return list of results for median chat calculation including median chat estimate,lrmod the fitted logistic 
 #' regression model,obs_prop which is the proportion of samples less than observed chat, lrdata which is the
@@ -129,7 +142,7 @@ compute_median_chat=function(model,ddl=NULL,chat.range=c(1,3),npts=10,nsample=10
 #'chat_results2
 #' }
 median_chat=function(model,ddl=NULL,lower=1,upper=3,sample=TRUE,targetcv=0.05,nsample=10,npts=10,
-                     adjustment=0.1,plot=TRUE,show=TRUE,drop=0.5,...)
+                     adjustment=0.1,plot=TRUE,show=TRUE,drop=0.5,debug=FALSE,...)
 {
   dummy=setup.model(model$model,1,1)
   if(!dummy$chat)stop("This model is not supported for median chat calculation")
@@ -146,14 +159,13 @@ median_chat=function(model,ddl=NULL,lower=1,upper=3,sample=TRUE,targetcv=0.05,ns
   if(model$results$deviance.df==0)stop("\ndeviance.df=0, cannot estimate chat\n")
   if(!sample)
   {
-     initial=compute_median_chat(model,ddl=ddl,chat.range=c(lower,upper),npts=npts,nsample=nsample,plot=plot,show=show,...)
+     initial=compute_median_chat(model,ddl=ddl,chat.range=c(lower,upper),npts=npts,nsample=nsample,plot=plot,show=show,debug=debug,...)
      if(show)cat("\nUsing initial as final = ",initial$chat," cv = ",initial$cv_chat,"\n")
      return(initial)
-  }
-  else
+  } else
   {
     if(show)cat("\nComputing initial estimate\n")
-    initial=compute_median_chat(model,ddl=ddl,chat.range=c(lower,upper),npts=npts,nsample=nsample,plot=plot,show=show,...)
+    initial=compute_median_chat(model,ddl=ddl,chat.range=c(lower,upper),npts=npts,nsample=nsample,plot=plot,show=show,debug=debug,...)
     if(initial$cv_chat>targetcv) 
     {
        if(show)cat("\nInitial chat = ",initial$chat," cv = ",initial$cv_chat,"\n")
@@ -171,7 +183,7 @@ median_chat=function(model,ddl=NULL,lower=1,upper=3,sample=TRUE,targetcv=0.05,ns
       return(initial)
     }
   }
-}  
+}
 #' Get list of beta values from a model
 #' 
 #' Extracts list of beta values from a model where each list element is for one type of parameter (eg Phi,p)

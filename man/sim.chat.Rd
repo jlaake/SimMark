@@ -22,7 +22,8 @@ sim.chat(
   plot = FALSE,
   drop = 0.5,
   show = TRUE,
-  test = FALSE
+  debug = FALSE,
+  ...
 )
 }
 \arguments{
@@ -60,7 +61,9 @@ sim.chat(
 
 \item{show}{if TRUE, show progress with simulations}
 
-\item{test}{if TRUE, test to see if code to get releases is working; only for developer}
+\item{debug}{if TRUE, test to see if code to get releases is working and gives intermediate results and saves some files; only needed for developer}
+
+\item{...}{additional parameters to be passed to mark, simmark and median chat (eg nodes=15)}
 }
 \value{
 dataframe of results for chat calculations including Fletcherchat (if available for model), 

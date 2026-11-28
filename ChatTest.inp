@@ -1,0 +1,583 @@
+library(SimMark)
+testchat=2
+nreps=3
+show=FALSE
+debug=FALSE
+plot=FALSE
+sample=TRUE
+
+
+summarize_chat=function(results)
+{
+  cat("\nFletcher chat: mean = ",mean(results$FletcherChat)," std dev = ",sqrt(var(results$FletcherChat)),"\n")
+  cat("Median chat  : mean = ",mean(results$chat)," std dev = ",sqrt(var(results$chat)),"\n")
+  cat("Coverage: ",mean(results$covered))
+}
+
+
+##############################################################################################
+# The following are models marked with a # in data types to show that median chat is supported
+
+# CJS data type number 1
+dm.formulas=list(Phi=list(formula=~1),p=list(formula=~1))
+beta.values=list(Phi=1,p=-.3)
+nocc=8
+ngroups=3
+simdata=create.data("CJS",nocc=nocc,ngroups=ngroups)
+release.values=array(c(rep(500,nocc-1),rep(200,nocc-1),rep(400,nocc-1)),dim=c(nocc-1,1,ngroups))
+cjs_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,release.values=release.values,nreps=nreps,
+                         plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+
+summarize_chat(cjs_results)
+
+
+# Dead Seber Recovery data type number 2
+nocc=10
+ngroups=2
+simdata=create.data("Recovery",nocc,ngroups)
+release.values=array(rep(c(1000,rep(100,nocc-1)),ngroups),dim=c(nocc,1,ngroups))
+dm.formulas=list(
+      S=list(formula=~1),
+      r=list(formula=~~1) )
+beta.values=list(S=0,r=logit_from_real(0.2))
+recovery_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,release.values=release.values,
+           nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(recovery_results)
+
+
+# Burnham model data type number 3
+nocc=10
+ngroups=2
+simdata=create.data("Burnham",nocc,ngroups)
+release.values=matrix(rep(c(1000,rep(1000,nocc-1)),ngroups),ncol=ngroups)
+beta.values=list(S=1,p=0,r=0,F=0)
+dm.formulas=list(
+      S=list(formula=~1),
+      p=list(formula=~~1),
+      r=list(formula=~~1),
+      F=list(formula=~~1) )
+burnham_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,release.values=release.values,
+           nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(burnham_results)
+      
+# Known data type number 4 
+nocc=10
+ngroups=2
+type="Known"
+#create dummy data
+simdata=create.data(type,nocc,ngroups)
+release.values=array(c(1000,rep(100,nocc-1),1000,rep(100,nocc-1)),dim=c(nocc,1,ngroups))
+dm.formulas=list(S=list(formula=~-1+group) )
+beta.values=list(S=logit_from_real(c(0.9,.5)))
+known_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,
+  release.values=release.values,nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(known_results)
+
+
+
+# Barker model 8
+nocc=10
+ngroups=2
+simdata=create.data("Barker",nocc,ngroups)
+dm.formulas=list(S=list(formula=~1),p=list(formula=~1),r=list(formula=~1),R=list(formula=~1),
+                     RPrime=list(formula=~1),F=list(formula=~1),FPrime=list(formula=~1))
+release.values=array(rep(rep(100,nocc),ngroups),dim=c(nocc,1,ngroups))
+beta.values=list(S=logit_from_real(0.9), p=logit_from_real(0.6),r=logit_from_real(0.4),
+      R=logit_from_real(0.9),RPrime=logit_from_real(0.45),F=logit_from_real(0.9),FPrime=logit_from_real(0.1))
+Barker_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,release.values=release.values,
+           nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(Barker_results)
+
+
+# multistrata data type number 9
+nocc=5
+ngroups=2
+nstates=3
+# create dummy data
+simdata=create.data("Multistrata",nocc,ngroups,nstates)
+# use make.design.data to specify constant PIM for Psi
+ddl=make.design.data(simdata,parameters=list(Psi=list(pim.type="constant")))
+# for MS model, releases are a 3-way array with dimensions nocc-1,nstates,ngroups
+release.values=array(c(1000,100,200,25,25,200,200,1000),dim=c(nocc-1,nstates,ngroups))
+dm.formulas=list(S=list(formula=~-1+stratum),
+                 p=list(formula=~-1+stratum),
+                 Psi=list(formula=~-1+tostratum:stratum))
+beta.values=list(S=rep(logit_from_real(0.8),nstates),p=rep(logit_from_real(0.4),nstates),
+                 Psi=c(mlogit_from_real(c(0.15,0.15,0.7)),
+                       mlogit_from_real(c(0.20,0.20,0.6)),
+                       mlogit_from_real(c(0.10,0.10,0.8)) ) )
+MS_results=sim.chat(simdata,ddl=ddl,dm.formulas=dm.formulas,beta.values=beta.values,
+  release.values=release.values,nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(MS_results)
+
+
+# Brownie  data type number 10
+nocc=10
+ngroups=2
+simdata=create.data("Brownie",nocc,ngroups)
+release.values=array(rep(c(1000,rep(1000,nocc-1)),ngroups),dim=c(nocc,1,ngroups))
+dm.formulas=list(
+      S=list(formula=~-1+group),
+      f=list(formula=~-1+group) )
+beta.values=list(
+      S=logit_from_real(c(0.58,0.42)),
+      f=logit_from_real(c(0.15,.11)))
+Brownie_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,
+  release.values=release.values,nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(Brownie_results)
+
+
+# Huggins data type number 12
+nocc=10
+ngroups=2
+type="Huggins"
+simdata=create.data(type,nocc,ngroups)
+release.values=matrix(rep(c(1000,rep(0,nocc-1)),ngroups),ncol=ngroups)
+dm.formulas=list(p=list(formula=~1,share=TRUE) )
+beta.values=list( p=(logit_from_real(0.3)))
+Huggins_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,release.values=release.values,
+                                   nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(Huggins_results)
+
+
+# MS Live dead 21
+nocc=10
+ngroups=1
+nstates=3
+simdata=create.data("MSLiveDead",nocc,ngroups=ngroups,nstates=nstates)
+# use make.design.data to specify constant PIM for Psi
+ddl=make.design.data(simdata,parameters=list(Psi=list(pim.type="constant")))
+release.values=array(c(1000,rep(100,nocc-1)),dim=c(nocc,nstates,ngroups))
+dm.formulas=list(
+      S=list(formula=~-1+stratum),
+      p=list(formula=~-1+stratum),
+      r=list(formula=~-1+stratum),
+      Psi=list(formula=~-1+tostratum:stratum) )
+beta.values=list(
+      S=logit_from_real(c(0.7,0.75,0.79)),
+      p=rep(logit_from_real(0.6),nstates),
+      r=logit_from_real(c(0.2,0.25,0.29)),
+      Psi=c(mlogit_from_real(c(0.20,0.25,0.55)),
+                mlogit_from_real(c(0.25,0.30,0.45)),
+                mlogit_from_real(c(0.15,0.25,0.60)) ))
+MSLD_results=sim.chat(simdata,ddl=ddl,dm.formulas=dm.formulas,beta.values=beta.values,
+  release.values=release.values,nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(MSLD_results)
+
+
+# HetClosed data type number 22
+nocc=10
+ngroups=2
+type="HetClosed"
+#create dummy data
+simdata=create.data(type,nocc,ngroups,mixtures=2)
+releases=1000
+dm.formulas=list(
+      pi=list(formula=~-1+group),
+      p=list(formula=~-1+mixture),
+      f0=list(formula=~-1+group) )
+beta.values=list(
+      pi=rep(logit_from_real(0.7),ngroups),
+      p=c(logit_from_real(0.7),logit_from_real(0.3)),
+      f0=rep(log(releases/2),ngroups))
+HetClosed_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,release.values=releases,nreps=nreps,
+                        plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(HetClosed_results)
+
+
+# FullHet data type number 23
+nocc=10
+ngroups=2
+type="FullHet"
+#create dummy data
+simdata=create.data(type,nocc,ngroups,mixtures=2)
+releases=1000
+# pi(g) p(g*mix)
+dm.formulas=list(
+      pi=list(formula=~-1+group),
+      p=list(formula=~-1+time:group+mixture:group,share=TRUE),
+      f0=list(formula=~-1+group))
+beta.values=list(
+      pi=rep(logit_from_real(0.4),ngroups),
+      p=rep(c(rep(logit_from_real(0.3),nocc),rep(logit_from_real(0.4),nocc),
+         logit_from_real(0.6)-logit_from_real(0.3),
+         logit_from_real(0.7)-logit_from_real(0.4))),f0=rep(log(releases/2),ngroups) )     
+fullhet_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,
+  release.values=releases,nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(fullhet_results)
+
+
+# HugHet data type number 25
+nocc=10
+ngroups=2
+type="HugHet"
+#create dummy data
+simdata=create.data(type,nocc,ngroups,mixtures=2)
+releases=1000
+# pi(g) p(g*mix)
+dm.formulas=list(
+      pi=list(formula=~-1+group),
+      p=list(formula=~-1+mixture:group,link="sin") )
+beta.values=list(
+      pi=rep(logit_from_real(0.4),ngroups),
+      p=rep(c(asin(0.3*2-1),asin(0.7*2-1)),ngroups) )
+hughet_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,
+  release.values=releases,nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(hughet_results)
+
+
+# HugFullHet data type number 26
+nocc=10
+ngroups=2
+type="HugFullHet"
+#create dummy data
+simdata=create.data(type,nocc,ngroups,mixtures=2)
+releases=1000
+# pi(g) p(g*mix)
+releases=1000
+dm.formulas=list(
+      pi=list(formula=~-1+group),
+      p=list(formula=~-1+time:group+mixture:group,share=TRUE))
+beta.values=list(
+      pi=rep(logit_from_real(0.4),ngroups),
+      p=rep(c(rep(logit_from_real(0.3),nocc),rep(logit_from_real(0.4),nocc),
+         logit_from_real(0.6)-logit_from_real(0.3),
+         logit_from_real(0.7)-logit_from_real(0.4))) )
+hugfullhet_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,
+  release.values=releases,nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(hugfullhet_results)
+
+
+# Occupancy data type number 27
+nocc=10
+ngroups=2
+simdata=create.data("Occupancy",nocc=nocc,ngroups)
+release.values=matrix(rep(c(200,rep(0,nocc-1)),ngroups),ncol=ngroups)
+dm.formulas=list(
+      p=list(formula=~-1+time:group),
+      Psi=list(formula=~-1+group) )
+beta.values=list(p=c(logit_from_real(rep(0.4,nocc)),logit_from_real(rep(0.2,nocc))),
+      Psi=c(logit_from_real(0.6),logit_from_real(0.8)))
+occupancy_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,release.values=release.values,
+           nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(occupancy_results)
+
+# MultScalOcc -- data type number 123  - need to pass mixtures
+nocc=12
+ngroups=2
+simdata=create.data("MultScalOcc",nocc,ngroups,mixtures=3)
+dm.formulas=list(
+     Psi=list(formula=~-1+group),
+     Theta=list(formula=~-1+time:group),
+     p=list(formula=~-1+session:group) )
+beta.values=list(
+     Psi=rep(logit_from_real(0.9),ngroups),
+     Theta=rep(logit_from_real(0.5),4*ngroups),
+     p=rep(logit_from_real(0.6),4*ngroups) )
+multscalocc_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,release.values=release.values,
+           nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show,mixtures=3)
+summarize_chat(multscalocc_results)
+
+   
+# CJSRandom data type number 135
+nocc=10
+ngroups=2
+type="CJSRandom"
+simdata=create.data(type,nocc,ngroups)
+# fix the 2 values of sigmaphi to zero
+ddl=make.design.data(simdata)
+ddl$sigmaphi$fix=0.0
+dm.formulas=list(
+      sigmaphi=list(formula=~1),
+      Phi=list(formula=~-1+time:group),
+      sigmap=list(formula=~-1+group),
+      p=list(formula=~-1+time:group) )
+beta.values=list(
+      Phi=rep(logit_from_real(0.9),(nocc-1)*ngroups),
+      sigmap=log(c(0.5,1.0)),
+      p=rep(logit_from_real(0.3),(nocc-1)*ngroups) )
+cjsrandom_results=sim.chat(simdata,ddl=ddl,dm.formulas=dm.formulas,beta.values=beta.values,release.values=1000,
+           nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show,nodes=15)
+summarize_chat(cjsrandom_results)
+
+
+# BurnhamLDRE data type number 138
+nocc=10
+ngroups=2
+simdata=create.data("BurnhamLDRE",nocc,ngroups)
+dm.formulas=list(
+      sigmaS=list(formula=~1,fixed=0),
+      S=list(formula=~-1+time:group,link="logit"),
+      sigmap=list(formula=~-1+group,link="log"),
+      p=list(formula=~-1+time:group,link="logit"),
+      sigmar=list(formula=~1,fixed=0),
+      r=list(formula=~-1+time:group,link="logit"),
+      sigmaF=list(formula=~1,fixed=0),
+      F=list(formula=~-1+time:group,link="logit") )
+beta.values=list(
+      S=rep(logit_from_real(0.9),nocc*ngroups),
+      sigmap=log(c(0.5,1.0)),
+      p=rep(logit_from_real(0.6),(nocc-1)*ngroups),
+      r=rep(logit_from_real(0.2),nocc*ngroups),
+      F=rep(logit_from_real(0.9),(nocc-1)*ngroups) )
+release.values=array(rep(c(1000,rep(100,nocc-1)),ngroups),dim=c(nocc,1,ngroups))
+Burnhamldre_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,release.values=release.values,
+           nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=debug,nodes=15)
+summarize_chat(Burnhamldre_results)
+
+
+# HugginsRE data type number 145
+nocc=10
+ngroups=2
+#create dummy data
+simdata=create.data("HugginsRE",nocc,ngroups)
+releases=1000
+# sigma(g) p(g*t)
+dm.formulas=list(
+      sigmap=list(formula=~-1+group),
+      p=list(formula=~-1+time:group,share=TRUE) )
+beta.values=list(
+      sigmap=log(c(0.5,1)),
+      p=rep(logit_from_real(0.3),nocc*ngroups) )
+Hugginsre_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,release.values=release.values,
+                                   nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show,nodes=15)
+summarize_chat(Hugginsre_results)
+
+
+#MSBarker 176
+nocc=10
+ngroups=1
+nstates=3
+simdata=create.data("MSBarker",nocc,ngroups,nstates=nstates,strata=c("A","B","C"))
+ddl=make.design.data(simdata,parameters = list(Psi=list(pim.type="constant"),
+   pi=list(pim.type="constant")))
+release.values=array(rep(c(1000,rep(100,nocc-1)),(nstates+1)*ngroups),
+   dim=c(nocc,nstates+1,ngroups))
+dm.formulas=list(
+      S=list(formula=~-1+time),
+      Psi=list(formula=~-1+stratum:tostratum),
+      p=list(formula=~1),
+      R=list(formula=~1),
+      RPrime=list(formula=~1),
+      r=list(formula=~1),
+      Delta=list(formula=~1),
+      rho=list(formula=~1),
+      rhoPrime=list(formula=~1),
+      b=list(formula=~1),
+      pi=list(formula=~1) )
+beta.values=list(
+      S=logit_from_real(rep(0.9,nocc)),
+      Psi=rep(-1.098612,nstates*(nstates-1)),
+      p=logit_from_real(c(0.6)),
+      R=logit_from_real(c(0.8)),
+      RPrime=logit_from_real(c(0.4)),
+      r=logit_from_real(c(0.4)),
+      Delta=logit_from_real(c(0.2)),
+      rho=logit_from_real(c(0.15)),
+      rhoPrime=logit_from_real(c(0.25)),
+      b=logit_from_real(c(0.3)),
+      pi=logit_from_real(c(0.3333)) )
+MSBarker_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,release.values=release.values,
+           nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(MSBarker_results)
+
+
+
+##################################################################################################
+# The following are models not marked with a # in data types to show that median chat is supported
+
+# Closed data type number 5
+nocc=8
+ngroups=2
+type="Closed"
+#create dummy data
+simdata=create.data(type,nocc,ngroups)
+release.values=matrix(rep(c(1000,rep(0,nocc-1)),ngroups),ncol=ngroups)
+beta.values=list(p=0,c=0,f0=3)
+dm.formulas=list(p=list(formula=~1),c=list(formula=~1),f0=list(formula=~1))
+closed_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,release.values=release.values,
+                        nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(closed_results)
+
+
+# OccupHet Occupancy with Pledger heterogeneity data type number 107
+nocc=10
+ngroups=2
+simdata=create.data("OccupHet",nocc=nocc,ngroups)
+dm.formulas=list(
+      pi=list(formula=~-1+group),
+      p=list(formula=~-1+mixture:group),
+      Psi=list(formula=~-1+group) )
+beta.values=list(
+      pi=logit_from_real(c(0.6,0.3)),
+      p=logit_from_real(c(0.6,0.3,0.7,0.2)),
+      Psi=logit_from_real(c(0.6,0.8) ))
+release.values=array(rep(1000,ngroups),dim=c(1,1,ngroups))
+occuphet_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,release.values=release.values,
+           nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(occuphet_results)
+
+# OccupRNPoisson -- 'Occupancy Estimation Royle/Nichols Poisson Abundance data type number 111
+nocc=6
+ngroups=2
+simdata=create.data("OccupRNPoisson",nocc,ngroups)
+dm.formulas=list(
+      r=list(formula=~-1+group),
+      Lambda=list(formula=~-1+group) )
+beta.values=list(
+      r=logit_from_real(c(0.4,0.6)),
+      Lambda=log(c(1,1.5)))
+occRNPois_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,
+  release.values=release.values,nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(occRNPois_results)
+
+# OccupRNNegBin -- 'Occupancy Estimation Royle/Nichols Negative Binomial Abundance data type number 112
+nocc=6
+ngroups=2
+simdata=create.data("OccupRNNegBin",nocc,ngroups)
+dm.formulas=list(
+      r=list(formula=~-1+group),
+      Lambda=list(formula=~-1+group),
+      VarAdd=list(formula=~-1+group) )
+beta.values=list(
+      r=logit_from_real(c(0.4,0.6)),
+      Lambda=log(c(1,1.5)),
+      VarAdd=log(c(0.75,1.25)) )
+occRNNB_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,
+  release.values=release.values,nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(occRNNB_results)
+
+
+# OccupRPoisson -- data type number 117  
+nocc=5
+ngroups=2
+simdata=create.data("OccupRPoisson",nocc,ngroups)
+dm.formulas=list(r=list(formula=~-1+group),
+      Lambda=list(formula=~-1+group) )
+beta.values=list(r=logit_from_real(rep(0.4,ngroups)),
+      Lambda=log(rep(1.5,ngroups)))
+occRPois_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,
+  release.values=release.values,nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(occRPois_results)
+
+
+# OccupRNegBin -- data type number 118  
+nocc=5
+ngroups=2
+simdata=create.data("OccupRNegBin",nocc,ngroups)
+dm.formulas=list(
+      r=list(formula=~-1+group),
+      Lambda=list(formula=~-1+group),
+      VarAdd=list(formula=~-1+group) )
+beta.values=list(
+      r=logit_from_real(rep(0.4,ngroups)),
+      Lambda=log(rep(1.5,ngroups)),
+      VarAdd=log(rep(1,ngroups)))
+occRNB_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,
+  release.values=release.values,nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=debug,show=show)
+summarize_chat(occRNB_results)
+
+
+#################################################################################################################
+# The following are models without a # in data types that do not currently work
+
+# POPAN data type number 19
+nocc=10
+ngroups=2
+dm.formulas=list(
+      Phi=list(formula=~-1+time:group),
+      p=list(formula=~-1+time:group),
+      pent=list(formula=~-1+time:group),
+      N=list(formula=~-1+group) )
+beta.values=list(
+      Phi=rep(c(logit_from_real(c(seq(0.95,0.87,-0.01)))),ngroups),
+      p=rep(logit_from_real(0.6),nocc*ngroups),
+      pent=rep(mlogit_from_real(c(rep(0.05,nocc-1),0.55)),ngroups), # 0.55 is proportion at start, time 0
+      N=rep(log(1000),ngroups) )
+simdata=create.data("POPAN",nocc,ngroups=ngroups)
+POPAN_results=sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,release.values=1000,
+           nreps=nreps,plot=plot,sample=sample,testchat=testchat,debug=TRUE,show=TRUE)
+summarize_chat(POPAN_results)
+
+
+######################################################################################################
+
+# CJSMixture  data type number 130
+nocc=6
+ngroups=2
+mixtures=2
+type="CJSMixture"
+simdata=create.data(type,nocc,ngroups)
+model.parameters=list(
+      pi=list(formula=~-1+group),
+      Phi=list(formula=~-1+mixture:group),
+      p=list(formula=~-1+mixture:group) )
+beta=list(
+      pi=logit_from_real(c(0.7,0.4)),
+      Phi=rep(logit_from_real(0.9),mixtures*ngroups),   # so pi does not affect S, both mixtures the same
+      p=rep(logit_from_real(c(0.6,0.7)),ngroups) )
+mod=simmark(simdata,releases=1000,numsims=1,mixtures=mixtures,model.parameters=model.parameters,beta=beta,
+      simfile="SimulationResults.bin",silent=TRUE,invisible=TRUE,simdata="data.inp",chat=testchat)
+simdata=readSimData("data.inp",group.df=data.frame(grp=1:ngroups))
+dp=process.data(simdata[[1]],model=type,groups="grp")
+releases=get_releases(dp) # just a test that get_releases works with this model
+model=mark(dp,model.parameters=model.parameters)
+chat_results=median_chat(model,lower=1,upper=testchat+1,sample=sample,targetcv=0.2)
+
+
+# OccRelClos Occupancy with relaxed closure data type number is 144
+nocc=10
+ngroups=2
+#create dummy data
+simdata=create.data("OccRelClos",nocc,ngroups)
+mod=simmark(simdata,releases=1000,numsims=1000,
+   model.parameters=list(
+      Psi=list(formula=~-1+group),
+      pent=list(formula=~-1+time:group),
+      d=list(formula=~-1+group),
+      p=list(formula=~-1+group) ),
+   beta=list(
+      Psi=logit_from_real(c(0.8,0.9)),
+      pent=rep(mlogit_from_real(c(0.95,rep((1-0.95)/(nocc-1),nocc-1))),ngroups),
+      p=c(logit_from_real(0.5),logit_from_real(0.4)),
+      d=c(logit_from_real(0.2),logit_from_real(0.3)) ),
+   simfile="simresults.bin",invisible=TRUE,silent=TRUE)
+      #p=c(rep(logit_from_real(0.5),nocc),rep(logit_from_real(0.4),nocc)),
+      #d=c(rep(logit_from_real(0.2),nocc-1),rep(logit_from_real(0.3),nocc-1)) ),
+
+
+# OccupancyRE Occupancy with RE data type number 151
+nocc=10
+ngroups=2
+simdata=create.data("OccupancyRE",nocc=nocc,ngroups)
+mod=simmark(simdata,numsims=10,releases=array(rep(1000,ngroups),dim=c(1,1,ngroups)),
+   model.parameters=list(
+      sigmap=list(formula=~-1+group,link="sin"),
+      p=list(formula=~-1+time:group,link="sin"),
+      Psi=list(formula=~-1+group,link="sin") ),
+   real=list(
+      sigmap=c(0.5,1.0),
+      p=c(rep(0.2,nocc),rep(0.4,nocc)),
+      Psi=c(0.6,0.8) ),
+   simfile="SimulationResults.bin",silent=TRUE,invisible=TRUE)
+
+
+# OccupancyFP  -- data type number 156       
+nocc=6
+ngroups=2
+#create dummy data
+simdata=create.data("OccupancyFP",nocc,ngroups)
+mod=simmark(simdata,releases=1000,numsims=1,
+   model.parameters=list(
+      p10=list(formula=~-1+group),
+      p11=list(formula=~-1+group),
+      b=list(formula=~-1+group),
+      Psi=list(formula=~-1+group) ),
+   real=list(
+      p10=c(0.3,0.2),
+      p11=c(0.7,0.6),
+      b=c(0.9,0.8),
+      Psi=c(0.9,0.8) ),
+   simfile="simresults.bin",invisible=TRUE,silent=TRUE)
+mod
+  

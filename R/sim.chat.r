@@ -19,7 +19,8 @@
 #' @param plot if TRUE shows plot of fitted median chat logistic regression data
 #' @param drop percentage of extreme values to drop on ends of data
 #' @param show if TRUE, show progress with simulations
-#' @param test if TRUE, test to see if code to get releases is working; only for developer
+#' @param debug if TRUE, test to see if code to get releases is working and gives intermediate results and saves some files; only needed for developer
+#' @param ... additional parameters to be passed to mark, simmark and median chat (eg nodes=15)
 #' @return dataframe of results for chat calculations including Fletcherchat (if available for model), 
 #' chat which is the median chat value, lowerci and upperci which are the 95%  confidence interval for median chat,
 #' cv which is the coefficient of variation for median chat and covered which is 1 if testchat is in the confidence interval
@@ -39,7 +40,7 @@
 #'                release.values=release.values,nreps=2)
 #' }
 sim.chat=function(dp,ddl=NULL,dm.formulas=NULL,beta.values=NULL,release.values=NULL,testchat=2,lower=1,upper=testchat+1,
-                  nreps=100,sample=TRUE,targetcv=0.05,nsample=10,npts=10,adjustment=0.1,plot=FALSE,drop=0.5,show=TRUE,test=FALSE)
+                  nreps=100,sample=TRUE,targetcv=0.05,nsample=10,npts=10,adjustment=0.1,plot=FALSE,drop=0.5,show=TRUE,debug=FALSE,...)
 {
   repfailures=NULL
   # create dataframe for results  
@@ -48,30 +49,41 @@ sim.chat=function(dp,ddl=NULL,dm.formulas=NULL,beta.values=NULL,release.values=N
   for(i in 1:nreps)
   {
     cat("\n simulation ",i)
+    unlink("data.inp")
     # run simulation with specified testchat value
     mod=simmark(dp,ddl=ddl,model.parameters=dm.formulas,releases=release.values,numsims=1,simdata="data.inp",chat=testchat,
-                beta=beta.values,simfile="simresults.bin",invisible=TRUE,silent=TRUE,delete=TRUE)
+                beta=beta.values,simfile="simresults.bin",invisible=TRUE,silent=TRUE,strata.labels=strata.labels,...)
+    x=readLines("data.inp")
+    if(length(x)==0)
+      stop(paste("No data was simulated to be read in. See output file ",mod$output,".out",sep=""))
+    else
+    {
+      unlink(paste(mod$output,".out",sep=""))
+      unlink(paste(mod$output,".inp",sep=""))
+    }
      # read in simulated data and process it
+    if(is.null(mod$mixtures))mod$mixtures=1
     if(ncol(dp$freq)>1)
     {
       simdata=readSimData("data.inp",group.df=data.frame(grp=1:ncol(dp$freq)))
-      dpsim=process.data(simdata[[1]],model=dp$model,groups="grp")
+      dpsim=process.data(simdata[[1]],model=dp$model,groups="grp",strata.labels=mod$strata.labels,mixtures=mod$mixtures)
     }
     else
     {
       simdata=readSimData("data.inp")
-      dpsim=process.data(simdata[[1]],model=dp$model)
+      dpsim=process.data(simdata[[1]],model=dp$model,strata.labels=mod$strata.labels,mixtures=mod$mixtures)
     }
     # fit model with simulated data
-    mod=mark(dpsim,ddl=ddl,model.parameters=dm.formulas,invisible=TRUE,silent=TRUE)
+    mod=mark(dpsim,ddl=ddl,model.parameters=dm.formulas,invisible=TRUE,silent=TRUE,...)
+    if(debug) cat("\nTrue chat = ",testchat,"\n obseved.chat ",mod$results$deviance/mod$results$deviance.df)
     # if this is not an abundance model, test to make sure simulated releases match specified releases
-    if(i == 1 & test)
+    if(i == 1 & debug)
     {
       dummy=setup.model(mod$model,1,1)
       if(!dummy$abund)
       {
         if(!dummy$chat)stop("This model is not supported for median chat calculation")
-        releases=get_releases(mod,abund=dummy$abundance,occupancy=dummy$occupancy,multistate=dummy$strata)
+        releases=get_releases(mod,abund=dummy$abundance,occupancy=dummy$occupancy,multistate=dummy$strata,LD=dummy$LD)
         if(any(releases=="STOP"))stop("Cannot construct median chat with this model")
         if(sum(releases)!=sum(release.values))
         {
@@ -88,10 +100,10 @@ sim.chat=function(dp,ddl=NULL,dm.formulas=NULL,beta.values=NULL,release.values=N
       repfailures=c(repfailures,i)
     } else
     {
-      unlink(paste(mod$output,c(".out",".inp",".vcv",".res"),sep=""))
+      if(i>1 | !debug) unlink(paste(mod$output,c(".out",".inp",".vcv",".res"),sep=""))
       # compute median chat
-      chat_results=median_chat(mod,lower=lower,upper=upper,sample=sample,targetcv=targetcv,nsample=nsample,npts=npts,
-                               adjustment=adjustment,plot=plot,drop=drop,show=show)
+      chat_results=median_chat(mod,ddl=ddl,lower=lower,upper=upper,sample=sample,targetcv=targetcv,nsample=nsample,npts=npts,
+                               adjustment=adjustment,plot=plot,drop=drop,show=show,debug=debug,...)
       # store results 
       if(is.null(mod$results$FletcherChat))
          results[i,]=list(FletcherChat=0,chat=chat_results$chat,

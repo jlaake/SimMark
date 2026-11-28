@@ -40,6 +40,11 @@ readSimData=function(inp.filename,group.df=NULL,covariates=NULL,use.comments=FAL
     #  Read in file and strip out comments and blank lines
     #
     x=readLines(inp.filename)
+    if(length(x)==0)
+    {
+      cat("No data was simulated to be read in")
+      return(NULL)
+    }
     if(header)
     {
       header.row=x[1]

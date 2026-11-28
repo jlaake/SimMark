@@ -17,6 +17,7 @@ median_chat(
   plot = TRUE,
   show = TRUE,
   drop = 0.5,
+  debug = FALSE,
   ...
 )
 }
@@ -44,6 +45,8 @@ median_chat(
 \item{show}{if TRUE shows simulation progress}
 
 \item{drop}{percentage of extreme values to drop on ends of data}
+
+\item{debug}{if TRUE, gives intermediate results and saves some files; only needed for developer}
 
 \item{...}{any additional arguments are passed to simmark via compute_median_chat}
 }

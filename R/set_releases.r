@@ -91,7 +91,13 @@ get_releases=function(model,abund=FALSE,occupancy=FALSE,multistate=FALSE,LD=FALS
 
 get.MS.releases=function(dp,LD)
 {
-  release.values=array(0,dim=c(nocc-1,length(dp$strata.labels),ncol(dp$freq)))
+  strata=unique(unlist(strsplit(dp$data$ch,"")))
+  strata=strata[strata%in%LETTERS]
+  strata=sort(strata)
+  if(LD)
+    release.values=array(0,dim=c(nocc,length(strata),ncol(dp$freq)))
+  else  
+    release.values=array(0,dim=c(nocc-1,length(strata),ncol(dp$freq)))
   x=dp$data
   if (LD) {
     chmat = t(sapply(strsplit(x$ch, split = ""), function(x) rbind(x)))
@@ -116,15 +122,15 @@ get.MS.releases=function(dp,LD)
   }
   for(i in 1:length(strata.occ))
   {
-    strata=which(dp$strata.labels==strata.occ[[i]][1])
+    whichstrata=which(strata==strata.occ[[i]][1])
     occ=as.numeric(strata.occ[[i]][2])
-    if(occ<nocc)
-    {
+#    if(occ<nocc)
+#    {
       if(ncol(dp$freq)>1)
-          release.values[occ,strata,]=sums[,i]
+          release.values[occ,whichstrata,]=sums[,i]
       else
-        release.values[occ,strata,]=sums[i]
-    }
+        release.values[occ,whichstrata,]=sums[i]
+#    }
   }
   return(release.values)
 }
