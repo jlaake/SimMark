@@ -7,6 +7,7 @@
 #' @param dm.formulas list of formulas for the parameters in the model
 #' @param beta.values beta values to be used for generating the data and fitting the model
 #' @param release.values numbers released for use in simulation
+#' @param marked.values numbers marked for mark-resight models
 #' @param testchat value of chat for simulating data
 #' @param lower lower value for range of chat values to simulate (must be 1 or greater)
 #' @param upper upper value for range of chat values
@@ -39,7 +40,7 @@
 #' sim.chat(simdata,dm.formulas=dm.formulas,beta.values=beta.values,
 #'                release.values=release.values,nreps=2)
 #' }
-sim.chat=function(dp,ddl=NULL,dm.formulas=NULL,beta.values=NULL,release.values=NULL,testchat=2,lower=1,upper=testchat+1,
+sim.chat=function(dp,ddl=NULL,dm.formulas=NULL,beta.values=NULL,release.values=NULL,marked.values=NULL,testchat=2,lower=1,upper=testchat+1,
                   nreps=100,sample=TRUE,targetcv=0.05,nsample=10,npts=10,adjustment=0.1,plot=FALSE,drop=0.5,show=TRUE,debug=FALSE,...)
 {
   repfailures=NULL
@@ -51,7 +52,7 @@ sim.chat=function(dp,ddl=NULL,dm.formulas=NULL,beta.values=NULL,release.values=N
     cat("\n simulation ",i)
     unlink("data.inp")
     # run simulation with specified testchat value
-    mod=simmark(dp,ddl=ddl,model.parameters=dm.formulas,releases=release.values,numsims=1,simdata="data.inp",chat=testchat,
+    mod=simmark(dp,ddl=ddl,model.parameters=dm.formulas,releases=release.values,marked=marked.values,numsims=1,simdata="data.inp",chat=testchat,
                 beta=beta.values,simfile="simresults.bin",invisible=TRUE,silent=TRUE,strata.labels=strata.labels,...)
     x=readLines("data.inp")
     if(length(x)==0)
@@ -75,7 +76,9 @@ sim.chat=function(dp,ddl=NULL,dm.formulas=NULL,beta.values=NULL,release.values=N
     }
     # fit model with simulated data
     mod=mark(dpsim,ddl=ddl,model.parameters=dm.formulas,invisible=TRUE,silent=TRUE,...)
-    if(debug) cat("\nTrue chat = ",testchat,"\n obseved.chat ",mod$results$deviance/mod$results$deviance.df)
+    #if(mod$model=="POPAN")mod$results$deviance=mod$results$deviance+sum(lgamma(colSums(mod$data$freq)))
+    if(mod$model=="POPAN")mod$results$deviance=mod$results$deviance+lgamma(sum(colSums(mod$data$freq)))
+    if(debug) cat("\nTrue chat = ",testchat,"\n observed.chat ",mod$results$deviance/mod$results$deviance.df)
     # if this is not an abundance model, test to make sure simulated releases match specified releases
     if(i == 1 & debug)
     {

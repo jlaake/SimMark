@@ -9,7 +9,7 @@ if(nstrata<=1)
   for (i in 1:number.of.groups)
   {
     write(paste("releases group=",i,";",sep=""),file=outfile,append=TRUE)
-    write(paste(paste(releases[,1,i],collapse=" "),";",sep=""),file=outfile,append=TRUE)
+    write(paste(paste(floor(releases[,1,i]),collapse=" "),";",sep=""),file=outfile,append=TRUE)
   }
 } else
 {
@@ -20,7 +20,7 @@ if(nstrata<=1)
        write(paste("releases group=",i," strata=",j,";",sep=""),file=outfile,append=TRUE)
     else
       write(paste("releases group=",i," event=",j-nstrata,";",sep=""),file=outfile,append=TRUE)
-    write(paste(paste(releases[,j,i],collapse=" "),";",sep=""),file=outfile,append=TRUE)
+    write(paste(paste(floor(releases[,j,i]),collapse=" "),";",sep=""),file=outfile,append=TRUE)
   }
 }
 }
@@ -67,16 +67,23 @@ get_releases=function(model,abund=FALSE,occupancy=FALSE,multistate=FALSE,LD=FALS
              return(Nhat)
          } else
          {
-           Nhat=round(model$results$derived[["N Population Size"]]$estimate)
-           if(length(Nhat)>1)
-             return(matrix(Nhat,nrow=1))
-           else
-             return(Nhat)
+           Nhat=try(round(model$results$derived[["N Population Size"]]$estimate))
+           if(inherits(Nhat,"try-error"))
+           {
+              Nhat=try(round(model$results$derived[["N Population Estimate"]]$estimate))
+              if(inherits(Nhat,"try-error"))
+              {
+                Nhat=try(round(model$results$derived[["N*"]]$estimate))
+                if(inherits(Nhat,"try-error"))stop("Cannot find abundance estimates in derived parameters")
+              }
+           }
          }
-      } else
-      {
+         if(length(Nhat)>1)
+            return(matrix(Nhat,nrow=1))
+         else
+            return(Nhat)
+    } else
         return(get.MS.releases(model$data,LD=LD))
-      }
   }
 }
 #' Get multistate releases from a processed data list
@@ -87,8 +94,6 @@ get_releases=function(model,abund=FALSE,occupancy=FALSE,multistate=FALSE,LD=FALS
 #' @return array of release numbers per occasion, state, group
 #' @author Jeff Laake
 #' @export
-
-
 get.MS.releases=function(dp,LD)
 {
   strata=unique(unlist(strsplit(dp$data$ch,"")))

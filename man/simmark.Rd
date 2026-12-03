@@ -194,10 +194,10 @@ specified parameter formulas and other parameters.
 }
 \details{
 The function simmark is a shell that calls 5 other functions in the following
-order as needed: 1) \code{process.data}, 2)
+order as needed: 1) process.data in RMark, 2)
 make.design.data in RMark, 3) \code{\link{make.simmark.model}}, 4)
 \code{\link{run.simmark.model}}, and 5) \code{\link{summarize.simmark}}. 
-Functions 1,3,4 are modifications of the equivalent functions in RMark to 
+Functions 3 and 4 are modifications of the equivalent functions in RMark to 
 handle the additional requirements for Proc Simulate in MARK to specify
 1. number of simulation replicates (numsims), 2. optional seed for random
 number generation, 3. filename for binary file containing simulation results,
@@ -208,12 +208,14 @@ number generation, 3. filename for binary file containing simulation results,
 Because the functions in the package are derivatives of RMark functions they follow the same pattern of model 
 development which requires a data set which is used to generate the design data for the specific 
 model and the design data are used with the parameter formulas to generate the design matrix. All of
-the code to create the PIMs and design matrices and options in RMark are also included in this package
-because it uses the same code moved over to this package. Thus it is necessary to start off with data that
-fits the structure of the model (eg. correct values of capture history, number of occasions, group structure etc).
-For CJS type models a capture history with all 1's and specified number of occasions is sufficient and if there
-are groups, then a factor variable group is included and a capture history is given for each group. For multistate
-models all of the states (specified with capital letters) must be present in the data. For models with a two character 
+the code to create the PIMs and design matrices and options in RMark are used in this package
+because it uses the same code with some functions renamed. Eventually the functions here in SimMark 
+will be merged into RMark.
+
+Thus it is necessary to start off with data that fits the structure of the model (eg. correct values of 
+capture history, number of occasions, group structure etc). For CJS type models a capture history with all 1's 
+and specified number of occasions is sufficient and if there are groups, then a factor variable group is included 
+and a capture history is given for each group. For multistate  models all of the states (specified with capital letters) must be present in the data. For models with a two character 
 capture history creating the data is slightly more complicated but all of this is handled in the function \code{\link{create.data}}
 and some additional functions.  
 
@@ -233,11 +235,14 @@ analyzed. An example of this approach is given in \code{\link{SimtoRMark}} using
 One of the more confusing arguments to specify is releases. It can either be a constant,matrix or array. For closed capture 
 models releases is the number in the population and can be a constant. For CJS type models, the releases is a matrix with rows being
 occasions and columns for groups. CJS type models will only use nocc-1 values where nocc is the number of occasions. For robust 
-models, the number of releases is the number of sessions (primary periods). See \code{\link{SimRobust}} for an example. For models with strata (states), releases should be specified 
-as an array with 3 dimensions (occasions,strata,groups). See \code{\link{SimMS}} for an example of the latter.
+models, the number of releases is for the number of sessions (primary periods). See \code{\link{SimRobust}} for an example. 
+For models with strata (states), releases should be specified as an array with 3 dimensions (occasions,strata,groups). 
+See \code{\link{SimMS}} for an example of the latter. You can always use the array format even if it is not required. As an example consider 
+a Closed model with 5 occasions and 2 groups. If you used array(c(1000,0,0,0,0),dim=c(5,1,2)) you'll get 1000 released (the population size)
+in each of the 2 groups. An example with different sizes of the groups could be array(c(1000,0,0,0,0,500,0,0,0,0),dim=c(5,1,2)).
 
 Similarly, the argument marked is similar to releases. However, it must be specified as an array or matrix. If specified as an  array
-the number of strata (states)=1.At this time there are no state mark-resight models so the number of strata is fixed to 1. The 3 dimensions of the array are (occasions,strata=1,groups). 
+the number of strata (states)=1.At this time there are no multi-state mark-resight models so the number of strata is fixed to 1. The 3 dimensions of the array are (occasions,strata=1,groups). 
 For examples, releases=array(c(100,40,20),dim=c(nocc,nstates,ngroups)) where nocc is the number of sessions. Alternatively, it can be specified as a 
 as a matrix with dimensions nocc and ngroups. It cannot be specified as a constant. The structure and dimensions of releases and marked must match
 and the number of marked must be less than the number of releases for each value.
@@ -256,9 +261,8 @@ Numerous examples are provided in \code{\link{SimCJS}}, \code{\link{SimMS}},\cod
 Notes:
 
 1) Examples may generate a fair number of files from RMark and SimMark. To cleanup, use cleanup(ask=FALSE) to 
-removed mark files and cleanup(ask=FALSE,prefix="simmark") to delete SimMark files. Alternatively you can set delete=TRUE as argument in simmark
-2) Some of these arguments to the function have been carried over from RMark mark function
-out of ease and they may not necessarily be useful.
+remove mark files and cleanup(ask=FALSE,prefix="simmark") to delete SimMark files. Alternatively you can set delete=TRUE as argument in simmark
+2) Some of these arguments to the function have been carried over from RMark mark function out of ease and they may not necessarily be useful.
 }
 \seealso{
 \code{\link{make.simmark.model}}, \code{\link{run.simmark.model}},

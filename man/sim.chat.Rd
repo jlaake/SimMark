@@ -10,6 +10,7 @@ sim.chat(
   dm.formulas = NULL,
   beta.values = NULL,
   release.values = NULL,
+  marked.values = NULL,
   testchat = 2,
   lower = 1,
   upper = testchat + 1,
@@ -36,6 +37,8 @@ sim.chat(
 \item{beta.values}{beta values to be used for generating the data and fitting the model}
 
 \item{release.values}{numbers released for use in simulation}
+
+\item{marked.values}{numbers marked for mark-resight models}
 
 \item{testchat}{value of chat for simulating data}
 

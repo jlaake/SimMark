@@ -65,8 +65,39 @@ if(length(x)!=0)
   # First 5 values are -2logL, deviance, ndf, ndfdev, and estimated number of parameters
   nestimates=5+(ncovs*3+nlogit*3+nderived*2)
   model$simresults = read_fortran_records_to_array(filename,nestimates)
+  
+  # compute summaries of betas and reals
+  beta_true=grep("BetaTrue",colnames(model$simresults))
+  dfbeta=matrix(NA,ncol=6,nrow=length(beta_true))
+  dfbeta[,1]=colMeans(model$simresults[,beta_true,drop=FALSE])
+  beta_est=grep("BetaEst",colnames(model$simresults))
+  dfbeta[,2]=colMeans(model$simresults[,beta_est,drop=FALSE])
+  beta_se=grep("BetaSE",colnames(model$simresults))
+  dfbeta[,3]=colMeans(model$simresults[,beta_se,drop=FALSE])
+  dfbeta[,4]=sqrt(diag(var(model$simresults[,beta_est,drop=FALSE])))
+  dfbeta[,5]=apply(model$simresults[,beta_est,drop=FALSE],2,min)
+  dfbeta[,6]=apply(model$simresults[,beta_est,drop=FALSE],2,max)
+  row.names(dfbeta)=names(model$beta.values)
+  colnames(dfbeta)=c("True","Avg Estimate","Avg SE","StdDev","Minimum","Maximum")
+  
+  real_true=grep("RealTrue",colnames(model$simresults))
+  dfreal=matrix(NA,ncol=6,nrow=length(real_true))
+  dfreal[,1]=colMeans(model$simresults[,real_true,drop=FALSE])
+  real_est=grep("RealEst",colnames(model$simresults))
+  dfreal[,2]=colMeans(model$simresults[,real_est,drop=FALSE])
+  real_se=grep("RealSE",colnames(model$simresults))
+  dfreal[,3]=colMeans(model$simresults[,real_se,drop=FALSE])
+  dfreal[,4]=sqrt(diag(var(model$simresults[,real_est,drop=FALSE])))
+  dfreal[,5]=apply(model$simresults[,real_est,drop=FALSE],2,min)
+  dfreal[,6]=apply(model$simresults[,real_est,drop=FALSE],2,max)
+  row.names(dfreal)=rownames(model$simplify$design.matrix)
+  colnames(dfreal)=c("True","Avg Estimate","Avg SE","StdDev","Minimum","Maximum")
+  
+  model$beta.summary=dfbeta
+  model$real.summary=dfreal
 } else
   model$simresults=NULL
 return(model)
 }
+
 

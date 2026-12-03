@@ -958,7 +958,7 @@ create.agenest.var=function(data,init.agevar,time.intervals)
 	  zzd[,2:(ng+1)]=freq
 	  zz=zzd[,1:(ng+1)]
   }
-  hist=sum(releases)
+  hist=floor(sum(releases))
   string=paste("proc title ",title,";")
   if(is.null(nocc.secondary))
   {

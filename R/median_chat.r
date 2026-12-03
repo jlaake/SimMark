@@ -55,10 +55,9 @@ compute_median_chat=function(model,ddl=NULL,chat.range=c(1,3),npts=10,nsample=10
       test$input[1]=gsub(paste("chat = ",prev.chat,sep=""),paste("chat = ",chat,sep=""),test$input[1])
       test<-suppressMessages(run.simmark.model(test,invisible=TRUE,threads=-1,ignore.stderr=TRUE,keep.input=TRUE,simfile=test$simfile,delete=TRUE))
     }
-   
     simchat=test$simresults[,"Deviance"]/test$simresults[,"df.dev"]
     if(debug)cat("\nTrue chat = ",chat,"\n Observed chats= ",simchat,"\n")
-    failed=is.nan(simchat)
+    failed=is.nan(simchat)|simchat<0|is.infinite(simchat)
     failures=failures+sum(failed)
     y=sum(as.numeric(simchat[!failed]<observed.chat))
     lrdata=rbind(lrdata,data.frame(y=y,n=nsample-sum(failed),Truth=chat))

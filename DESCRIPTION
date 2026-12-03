@@ -1,6 +1,6 @@
 Package: SimMark
-Version: 0.0.3
-Date: 2026-11-03
+Version: 0.0.4
+Date: 2026-12-03
 Title: Interface to Mark for Simulation Analysis
 Authors@R: c(person(given = "Jeff",
                         family = "Laake",
