@@ -93,8 +93,24 @@ if(length(x)!=0)
   row.names(dfreal)=rownames(model$simplify$design.matrix)
   colnames(dfreal)=c("True real","Mean Est","Mean SE","StdDev Est","Minimum","Maximum")
   
+  derived_est=grep("DerivedEst",colnames(model$simresults))
+  if(length(derived_est)>0)
+  {
+    dfderived=matrix(NA,ncol=5,nrow=length(derived_est))
+    dfderived[,1]=colMeans(model$simresults[,derived_est,drop=FALSE])
+    derived_se=grep("DerivedSE",colnames(model$simresults))
+    dfderived[,2]=colMeans(model$simresults[,derived_se,drop=FALSE])
+    dfderived[,3]=sqrt(diag(var(model$simresults[,derived_est,drop=FALSE])))
+    dfderived[,4]=apply(model$simresults[,derived_est,drop=FALSE],2,min)
+    dfderived[,5]=apply(model$simresults[,derived_est,drop=FALSE],2,max)
+    row.names(dfderived)=sapply(strsplit(model$input[grep("dlabel",model$input)],"="),function(x)x[2])
+    colnames(dfderived)=c("Mean Est","Mean SE","StdDev Est","Minimum","Maximum")
+  } else
+    dfderived=NULL
+    
   model$beta.summary=dfbeta
   model$real.summary=dfreal
+  model$derived.summary=dfderived
 } else
   model$simresults=NULL
 return(model)

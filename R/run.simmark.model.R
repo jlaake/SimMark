@@ -69,8 +69,8 @@ function(model,invisible=FALSE,prefix="simmark",threads=-1,ignore.stderr=FALSE,k
   }
   
   model$output=basefile
-  if(!keep.input)model$input=NULL
   model=summarize.simmark(model,simfile)
+  if(!keep.input)model$input=NULL
   if(delete)
   {
     unlink(paste(model$output,".out",sep=""))
