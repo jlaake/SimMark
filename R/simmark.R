@@ -44,8 +44,7 @@
 #' 
 #' One of the more confusing arguments to specify is releases. It can either be a constant,matrix or array. For closed capture 
 #' models releases is the number in the population and can be a constant. For CJS type models, the releases is a matrix with rows being
-#' occasions and columns for groups. CJS type models will only use nocc-1 values where nocc is the number of occasions. For robust 
-#' models, the number of releases is for the number of sessions (primary periods). See \code{\link{SimRobust}} for an example. 
+#' occasions and columns for groups. CJS type models will only use nocc-1 values where nocc is the number of occasions.  
 #' For models with strata (states), releases should be specified as an array with 3 dimensions (occasions,strata,groups). 
 #' See \code{\link{SimMS}} for an example of the latter. You can always use the array format even if it is not required. As an example consider 
 #' a Closed model with 5 occasions and 2 groups. If you used array(c(1000,0,0,0,0),dim=c(5,1,2)) you'll get 1000 released (the population size)
@@ -53,8 +52,8 @@
 #' 
 #' Similarly, the argument marked is similar to releases. However, it must be specified as an array or matrix. If specified as an  array
 #' the number of strata (states)=1.At this time there are no multi-state mark-resight models so the number of strata is fixed to 1. The 3 dimensions of the array are (occasions,strata=1,groups). 
-#' For examples, releases=array(c(100,40,20),dim=c(nocc,nstates,ngroups)) where nocc is the number of sessions. Alternatively, it can be specified as a 
-#' as a matrix with dimensions nocc and ngroups. It cannot be specified as a constant. The structure and dimensions of releases and marked must match
+#' For examples, marked=array(c(100,40,20),dim=c(nocc,nstates,ngroups)) where nocc is the number of sessions. Alternatively, it can be specified as a 
+#' matrix with dimensions nocc and ngroups. It cannot be specified as a constant. The structure and dimensions of releases and marked must match
 #' and the number of marked must be less than the number of releases for each value.
 
 #' The parameters used to simulate the data can be specified as beta values (on link scale) or as real values. The latter only works

@@ -190,7 +190,7 @@ releases
 releases=array(c(100,50,50,50,200,50,50,50),dim=c(nocc-1,1,ngroups))
 releases
 ```
-Constant values are used for occupancy models and models that estimate abundance such as closed capture models. If you have more than one group (ngroups>1) it will use the same value for each group. For models that are a JS type (e.g. POPAN) that estimate abundance, you only need to use a constant and the parameters like probability of entry (pent) control on what occasion releases occur.If you want to specify a different value for each group, use the matrix or array format as shown below.
+Constant values are used for occupancy models and models that estimate abundance such as closed capture models, Jolly-Seber type (eg POPAN) and robust design models. If you have more than one group (ngroups>1) it will use the same value for each group. For models that are a JS type (e.g. POPAN) that estimate abundance, you only need to use a constant and the parameters like probability of entry (pent) control on what occasion releases occur.If you want to specify a different value for each group, use the matrix or array format as shown below.
 ```{r release examples 2}
 releases=matrix(c(100,200),nrow=1,ncol=2)
 releases
@@ -198,7 +198,7 @@ releases
 You can specify additional releases for other occasions if you want new individuals to enter the population to explore the affect of lack of closure in closed models.
 
 For CJS type models, releases can be specified as a matrix with rows being occasions and columns for groups or as an array like shown above. For live-dead models, releases can be specified for all of the live occasions because sampling of dead recoveries occurs after the last live occasion. The value of nocc is the number of live occasions and the length of the capture history is 2*nocc as shown below using the Seber recovery model as an example.
-```{r release examples 2}
+```{r release examples 3}
 nocc=10
 ngroups=2
 simdata=create.data("Recovery",nocc,ngroups)
@@ -208,18 +208,35 @@ nchar(simdata$data$ch[1])
 releases=array(rep(c(1000,rep(100,nocc-1)),ngroups),dim=c(nocc,1,ngroups))
 releases
 ```
-For robust models, the number of releases is for the number of sessions (primary periods). We demonstrate using the example from above
-```{r create RD data}
-nocc=11
-ngroups=2
-simdata=create.data("Robust",nocc=nocc,ngroups=ngroups,time.intervals=c(0,0,1,0,0,0,0,1,0,0))
-releases=matrix(c(1))
+For models with strata (states), releases should be specified as an array with 3 dimensions (occasions,strata,groups). Here we describe the first part of the example in help("SimMS") with embedded comments. The "Multistrata" model conditions on release and is an extension of CJS, so only nocc-1 releases are provided but releases are provided for each state.
+```{r multistate example a}
+# multistrata 5 occasions,3 states, 1 group
+#  S(stratum)p(stratum)Psi(stratum:tostratum) model; specify beta values
+nocc=5
+ngroups=1
+nstates=3
+# create dummy data
+simdata=create.data("Multistrata",nocc,ngroups,nstates)
+# use make.design.data to specify constant PIM for Psi for Psi which reduces 
+# the number of real parameters
+ddl=make.design.data(simdata,parameters=list(Psi=list(pim.type="constant")))
+# for MS model, releases are a 3-way array with dimensions nocc-1,nstates,ngroups
+releases=array(c(1000,0,0,0),dim=c(nocc-1,nstates,ngroups))
+releases
+```
+R recycles the vector c(1000,0,0,0) for each of the 3 states so they are identical for each state. If you wanted different releases but the same with 2 groups you could use:
+```{r multistate example b}
+releases=array(c(1000,0,0,0,500,0,0,0,700,0,0,0),dim=c(nocc-1,nstates,ngroups=2))
+releases
+```
+If you wanted to have different values for the groups, you can just extend the vector and we show how to use the rep function so you don't have to repeat the 0 value which can be a nuisance with large nocc.
+```{r multistate example c}
+releases=array(c(1000,rep(0,3),500,rep(0,3),700,rep(0,3),400,rep(0,3),100,rep(0,3),300,rep(0,3)),
+               dim=c(nocc-1,nstates,ngroups=2))
+releases
 ```
 
-See SimRobust for an example. For models with strata (states), releases should be specified as an array with 3 dimensions (occasions,strata,groups). See SimMS for an example of the latter. You can always use the array format even if it is not required. As an example consider a Closed model with 5 occasions and 2 groups. If you used array(c(1000,0,0,0,0),dim=c(5,1,2)) you'll get 1000 released (the population size) in each of the 2 groups. An example with different sizes of the groups could be array(c(1000,0,0,0,0,500,0,0,0,0),dim=c(5,1,2)).
- 
- Similarly, the argument marked is similar to releases. However, it must be specified as an array or matrix. If specified as an  array the number of strata (states)=1.At this time there are no multi-state mark-resight models so the number of strata is fixed to 1. The 3 dimensions of the array are (occasions,strata=1,groups). 
- For examples, releases=array(c(100,40,20),dim=c(nocc,nstates,ngroups)) where nocc is the number of sessions. Alternatively, it can be specified as a matrix with dimensions nocc and ngroups. It cannot be specified as a constant. The structure and dimensions of releases and marked must match and the number of marked must be less than the number of releases for each value.
+The argument marked is needed for mark-resight models and it is similar to releases. However, it must be specified as an array or matrix. If specified as an  array the number of strata (states)=1.At this time there are no multi-state mark-resight models so the number of states(strata) is fixed to 1. The 3 dimensions of the array are (occasions,strata=1,groups). For example, releases=array(c(100,40,20),dim=c(nocc,nstates,ngroups)) where nocc is the number of sessions. Alternatively, it can be specified as a matrix with dimensions nocc and ngroups. It cannot be specified as a constant. The structure and dimensions of releases and marked must match. Also, the number of marked must be less than the number of releases for each value.
 
 
 ### Simulation Control Arguments
@@ -243,8 +260,6 @@ nocc, initial
 The first 2 arguments to both functions are data and ddl. The data argument can either be a raw data file or it can be a processed data list which is the result of process.data. For simmark it will almost always be a processed data list because create.data returns a processed data list. If the ddl argument passed to simmark is is NULL, then it will call make.design.data or can be the design data list (ddl) resulting from running make.design.data function and any manipulations (eg fixed real parameters, added design covariates). For a more complete description of a processed data list and design data list, see the help files and documentation for RMark.
 
 There are 2 different modes for using simmark. The first mode shown in the simple example above, is to simulate replicate data sets under a model and estimate the parameters under the same model and obtain a summary of the results for the beta and real parameters and any derived parameters. The second is to simulate replicate data sets and output them to a file which can then be used to estimate parameters with RMark using a likely different model or analyse with other software. The modes are selected based on the argument simdata. If it is NULL (the default), then the first mode is used and if it specifies a filename (eg, data.inp) then it uses the second mode and stores the replicate data sets in the file. For a description of all the arguments in the simmark function, see help("simmark") but we will show some examples here.
-
-
 
 ## Further Examples
 

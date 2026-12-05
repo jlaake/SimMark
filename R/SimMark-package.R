@@ -157,25 +157,29 @@ NULL
 #'ngroups=3
 #'nreps=10
 #'simdata=create.data("CJS",nocc,ngroups)
-#'# design matrix formulas Phi(.)p(.)
-#'dm.formulas=list(Phi=list(formula=~1),p=list(formula=~1)) 
-#'beta.values=list(Phi=1,p=-.3) # parameters in list can be in any order
+#'# design matrix formulas Phi(.)p(t)
+#'dm.formulas=list(Phi=list(formula=~1),p=list(formula=~-1+time)) 
+#'beta.values=list(Phi=1,p=c(-.3,0,1)) # parameters in list can be in any order
 #'                              # length of values must match number of columns in design matrix
 #' # for CJS releases are a matrix with dimensions nocc-1 and ngroups
 #'release.values=matrix(c(rep(500,nocc-1),rep(200,nocc-1),rep(400,nocc-1)),ncol=ngroups) 
 #'# generate simulation data 
 #'mod=simmark(simdata,model.parameters=dm.formulas,releases=release.values,numsims=nreps,
 #'              beta=beta.values,simdata="data.inp", options=c("nodetail"),
-#'              invisible=TRUE)
+#'              invisible=TRUE,silent=TRUE)
 #'simdata=readSimData("data.inp",group.df=data.frame(group=1:ngroups))
+#'# Now analyze with Phi(.)p(.)
 #'reals=list(length(10))
-#'for(i in 1:10)
+#'dm.formulas=list(Phi=list(formula=~1),p=list(formula=~1)) 
+#'for(i in 1:nreps)
 #'{
-#'  mod=mark(simdata[[i]],model="CJS",options="batch",
-#'   model.parameters=list(Phi=list(formula=~1),p=list(formula=~1)))
+#'  mod=mark(simdata[[i]],model="CJS",model.parameters=dm.formulas,invisible=TRUE,silent=TRUE)
 #'  reals[[i]]=mod$results$real
 #'}
-#'reals
+#'print(reals)
+#'cleanup(ask=FALSE)
+#'cleanup(ask=FALSE,prefix="simmark")
+#'
 #'
 #'
 #'#An example of using RMark to compare results for survival using live-dead data (Burnham) 
@@ -193,7 +197,7 @@ NULL
 #'mod=simmark(simdata,model.parameters=list(F=list(fixed=1)),
 #'            releases=1000,beta=list(S=logit_from_real(S),
 #'                                    p=logit_from_real(p),r=logit_from_real(r)),
-#'            numsims=reps,simdata="data.inp")
+#'            numsims=reps,simdata="data.inp",invisible=TRUE,silent=TRUE)
 #'#Read in the simulation data sets       
 #'simdata=readSimData("data.inp")
 #'# create an empty matrix to store survival estimates and std errors from Burnham and CJS models
@@ -204,12 +208,14 @@ NULL
 #'  data=simdata[[i]]
 #'  cjsdata=data
 #'  cjsdata$ch=sapply(strsplit(data$ch,""),function(x) paste(x[seq(1,nocc-1,2)],collapse=""))
-#'  ldmod=mark(data,model="Burnham",model.parameters=list(F=list(fixed=1)),delete=TRUE)
-#'  cjsmod=mark(cjsdata,model="CJS",delete=TRUE)
+#'  ldmod=mark(data,model="Burnham",model.parameters=list(F=list(fixed=1)),delete=TRUE,invisible=TRUE,silent=TRUE)
+#'  cjsmod=mark(cjsdata,model="CJS",delete=TRUE,invisible=TRUE,silent=TRUE)
 #'  survival[i,]=c(unlist(ldmod$results$real[1,1:2]),unlist(cjsmod$results$real[1,1:2]))
 #'}
 #'colnames(survival)=c("Both S","se(Both S)","CJS Phi","se(CJS Phi)")
-#'survival
+#'print(survival)
+#'cleanup(ask=FALSE)
+#'cleanup(ask=FALSE,prefix="simmark")
 #'}
 NULL
 

@@ -78,7 +78,7 @@ if(length(x)!=0)
   dfbeta[,5]=apply(model$simresults[,beta_est,drop=FALSE],2,min)
   dfbeta[,6]=apply(model$simresults[,beta_est,drop=FALSE],2,max)
   row.names(dfbeta)=names(model$beta.values)
-  colnames(dfbeta)=c("True","Avg Estimate","Avg SE","StdDev","Minimum","Maximum")
+  colnames(dfbeta)=c("True Beta","Mean Est","Mean SE","StdDev Est","Minimum","Maximum")
   
   real_true=grep("RealTrue",colnames(model$simresults))
   dfreal=matrix(NA,ncol=6,nrow=length(real_true))
@@ -91,7 +91,7 @@ if(length(x)!=0)
   dfreal[,5]=apply(model$simresults[,real_est,drop=FALSE],2,min)
   dfreal[,6]=apply(model$simresults[,real_est,drop=FALSE],2,max)
   row.names(dfreal)=rownames(model$simplify$design.matrix)
-  colnames(dfreal)=c("True","Avg Estimate","Avg SE","StdDev","Minimum","Maximum")
+  colnames(dfreal)=c("True real","Mean Est","Mean SE","StdDev Est","Minimum","Maximum")
   
   model$beta.summary=dfbeta
   model$real.summary=dfreal
