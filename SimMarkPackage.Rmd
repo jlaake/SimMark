@@ -1,7 +1,7 @@
 ---
 title: "SimMark: A package for simulation with MARK"
 author: "J. Laake and G. White"
-date: "2026-12-03"
+date: "2026-12-05"
 output: pdf_document
 ---
 
@@ -165,6 +165,7 @@ simdata=create.data("Closed",nocc=5,ngroups=1)
 mod=simmark(simdata,model.parameters=list(p=list(formula=~-1+time+c,share=TRUE)),
             releases=300,numsims=10,beta=list(p=c(rep(0,5),1),f0=log(100)),silent=TRUE)
 mod$real.summary
+mod$derived.summary
 ```
 
 ### Parameter Values (beta and real arguments)
@@ -240,80 +241,22 @@ The argument marked is needed for mark-resight models and it is similar to relea
 
 
 ### Simulation Control Arguments
- numsims number of simulations data sets to create
- seed the seed for random number generation; default is 0 for random seed start
-#' @param param.link if not NULL, it is used as link for specified simulation parameters
-#' @param simfile name of simulation results binary file
-#' @param simdata if not NULL it should specify a data file where the numsims simulated data sets are stored; in this case simfile is not used because estimations and summary do not occur
+In addition to the simmark arguments described there are a few more that we need to describe. The argument simfile assigns the name of the simulation results binary file. The argument defaults to simresults.bin. The argument simdata specifies the name of the file that will contain simulated data sets. If simdata=NULL (the default value) then estimates are constructed using the same model used for simulation and the simulation results are stored in simfile. If a filename is specified for simdata then the simulated data sets are output to the simdata file and no estimation is done. All of the examples so far have not specified a value for simdata but we do so below.
 
- invisible silent delete
- 1) Examples may generate a fair number of files from RMark and SimMark. To cleanup, use cleanup(ask=FALSE) to 
- remove mark files and cleanup(ask=FALSE,prefix="simmark") to delete SimMark files. Alternatively you can set delete=TRUE as argument in simmark
+Some additional arguments are invisible, silent and delete which are all FALSE by default. Invisible=TRUE will prevent output (if any) from being displayed. Likewise silent=TRUE will prevent any messages (including errors) from being displayed. If the argument delete=TRUE, then all of the .inp and associated output files are deleted after storing the model results into the R workspace. If you don't want to delete immediately, you can cleanup any extraneous files created from mark in the RMark package with cleanup(ask=FALSE) and any files from function simmark with cleanup(ask=FALSE,prefix="simmark").
 
+There are other arguments in the simmark function which are extraneous and not useful. For the sake of expediency in developing this package, the mark and make.mark.model were copied over to be simmark and make.simmark.model and they were modified to work with proc simulate in MARK rather than proc estimate. As a reeult, at present there are a number of arguments that are extraneous and unused. Some of these like nocc and initial may appear to be useful but they are not. In time, we will remove these extraneous arguments.
 
-### Other simmark arguments
-nocc, initial
- 2) Some of these arguments to the function have been carried over from RMark mark function out of ease and they may not necessarily be useful.
-
-4) The MARK FORTRAN program is executed from run.simmark.model. In addition it reads in the binary output file with the results for each simulation replicate (simresults) and summaries of those results in beta.summary and real.summary which are returned in the function result. 
-
-The first 2 arguments to both functions are data and ddl. The data argument can either be a raw data file or it can be a processed data list which is the result of process.data. For simmark it will almost always be a processed data list because create.data returns a processed data list. If the ddl argument passed to simmark is is NULL, then it will call make.design.data or can be the design data list (ddl) resulting from running make.design.data function and any manipulations (eg fixed real parameters, added design covariates). For a more complete description of a processed data list and design data list, see the help files and documentation for RMark.
-
-There are 2 different modes for using simmark. The first mode shown in the simple example above, is to simulate replicate data sets under a model and estimate the parameters under the same model and obtain a summary of the results for the beta and real parameters and any derived parameters. The second is to simulate replicate data sets and output them to a file which can then be used to estimate parameters with RMark using a likely different model or analyse with other software. The modes are selected based on the argument simdata. If it is NULL (the default), then the first mode is used and if it specifies a filename (eg, data.inp) then it uses the second mode and stores the replicate data sets in the file. For a description of all the arguments in the simmark function, see help("simmark") but we will show some examples here.
 
 ## Further Examples
 
 ### Simulating data and fitting with the same model
 
-If you are interested in fitting the same model that was used to simulate the data for reasons such as estimating parameter precision with a given sample size, then you can use the approaches explained in this section. Using a CJS example we demonstrate the process of simulating numsims replicate data sets with a specified releases, formulas for the parameters (model.parameters) and beta which are values of the parameters on the link scale. These simulated data sets are then analyzed with the same model and summary results are provided.  
-
-Create starting data set with 4 occasions and 3 groups.
-```{r CJS Sim Mode 1a}
-nocc=4
-ngroups=3
-simdata=create.data("CJS",nocc,ngroups)
-```
-
-Define a model with constant survival and capture probability and assign logit values for beta.
-```{r CJS Sim Mode 1b}
-# design matrix formulas Phi(.)p(.)
-dm.formulas=list(Phi=list(formula=~1),p=list(formula=~1))
-beta.values=list(Phi=1,p=-.3) # parameters in list can be in any order
-```
-
-Assign an array of values to be released at each occasion with 500,400,200 for the 3 groups.
-```{r CJS Sim Mode 1c}
-# length of values must match number of columns in design matrix
-# for CJS releases are a matrix with dimensions nocc-1 and ngroups and there is only 1 state
-release.values=array(c(rep(500,nocc-1),rep(200,nocc-1),rep(400,nocc-1)),dim=c(nocc-1,1,ngroups))
-release.values
-```
-
-Run simmark with 5 simulations for demonstration purposes. The results for each simulation are stored in the binary file named simresults.bin or whatever name you assign. The function reads in those values and stored in mod$simresults. 
-```{r CJS Sim Mode 1d}
-mod=simmark(simdata,model.parameters=dm.formulas,releases=release.values,numsims=5,
-   beta=beta.values,simfile="simresults.bin",silent=TRUE)
-```
-
-Show beta values that were used to simulate the data and the results of each of the 5 simulations. 
-```{r CJS Sim Mode 1e}
-mod$beta.values
-mod$simresults
-```
-
-Summary statistics for the beta and real values across the simulations are provided in beta.summary and real.summary. 
- 
-```{r CJS Sim Mode 1f}
-mod$beta.summary
-mod$real.summary
-```
-
-Numerous examples of this approach are provided in help files for SimCJS, SimMS, SimRobust,SimOccupancy,
-SimOpenAbundance, and SimClosedAbundance. As an example use ?SimCJS to see the example code or use example("SimCJS") to run it directly.
+The simple example we described to be similar to the "dipper" data and all of the other examples so far have performed estimation with the same model used for simulation. Numerous examples of this approach are also provided in help files for SimCJS, SimMS, SimRobust,SimOccupancy, SimOpenAbundance, and SimClosedAbundance. As an example, you can use ?SimCJS to see the example code and copy and paste it or use example("SimCJS") to run it directly. If you copy and paste you can modify to your needs. Next we will describe a couple of examples where data are simulated with simmark but then estimation is conducted with mark to use a different model formulation.
  
 ### Simulating data and fitting with a different model
 
-If you are interested in simulating data with a model but then estimating parameters with a different model then you can use the methods described in this section. We start with an example in which CJS data are simulated with constant survival and time varying capture probability but then analyzing the data assuming both constant survival and capture probability.
+We start with an example in which CJS data are simulated with constant survival and time varying capture probability but then analyzing the data assuming both constant survival and capture probability.
 
 First create an initial data set with 4 occasions and 3 groups.
 ```{r CJS Sim Mode 2a}
