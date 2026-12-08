@@ -1,7 +1,7 @@
 ---
 title: "SimMark: A package for simulation with MARK"
 author: "J. Laake and G. White"
-date: "2026-12-05"
+date: "2026-12-08"
 output: pdf_document
 ---
 
@@ -13,13 +13,17 @@ library(SimMark)
 
 ## Introduction
 
-MARK on windows was developed by Gary White and is composed of a GUI interface to handle data and build models for the FORTRAN program mark.exe which does all of the analysis. The RMark package was developed in R by Jeff Laake as an alternate interface to reduce the burden and automate building models for mark.exe. Previously simulation was performed by the Windows interface code for MARK which excluded its use on other operating systems and required a manual interaction by the user. Gary has moved the simulation capability for most of the models into mark.exe and Jeff has developed the package SimMark described here as an interface to the simulation code which will enable simulating data from most of the models in MARK. This will work on any operating system with R and an operating system specific compiled version of mark.exe.
+MARK on windows was developed by Gary White and is composed of a GUI interface to handle data and build models for the MARK Fortran code which does all of the analysis. The RMark package was developed in R by Jeff Laake as an alternate interface to reduce the burden and automate building models for the MARK Fortran code. Previously simulation was performed by the Windows interface code for MARK which excluded its use on other operating systems and required a manual interaction by the user. Gary has moved the simulation capability for most of the models into MARK Fortran code and Jeff has developed the package SimMark described here as an interface to the simulation code which will enable simulating data from most of the models in MARK. This will now work on any operating system with R and an operating system specific compiled version of the code.
 
-RMark is an R interface to develop models for proc estimate in MARK. SimMark, which relies heavily on RMark, is an interface to proc simulate in MARK. Eventually SimMark will be merged into RMark but for the time being they are separate packages. Both packages create an input file (.inp) for MARK which creates an output file (.out) and other files and the relevant results are brought into the R workspace. To use the simulation capability you need to have a version of the MARK executable (eg mark64.exe) for your operating system and have installed R and the RMark and SimMark R packages. SimMark depends on RMark and when you specify library(SimMark) it will also load RMark. For those of you familiar with RMark, SimMark functions and capabilities are nearly identical to RMark. So if there is something you can do in RMark, then it is very likely you can do it in SimMark. The one major exception is that there is no facility for handling individual covariates in the simulation unless you discretize it into group factor variable.
+RMark is an R interface to develop models for proc estimate in MARK and SimMark is an interface to proc simulate in MARK. Eventually SimMark will be merged into RMark but for the time being they are separate packages. Both packages create an input file (.inp) for MARK which creates an output file (.out) and other files and the relevant results are brought into the R workspace. To use the simulation capability you need to have a version of the MARK Fortran code (eg mark64.exe) compiled for your operating system and have installed R and the RMark and SimMark R packages. SimMark depends on RMark and when you specify library(SimMark) it will also load RMark. 
 
-The primary function in the RMark package is called mark and in SimMark it is called simmark. There are differences between these 2 functions but it is primarily with the arguments providing the additional values needed for simulation rather than estimation.
+For those of you familiar with RMark, SimMark functions and capabilities are nearly identical to RMark so you will find it easy to use. If you are unfamiliar with RMark, links to documentation for RMark are provided when you type library(SimMark). Both packages also provide help files and examples. If there is something you can do in RMark, then it is very likely you can do it in SimMark. The one major exception is that there is no facility for handling individual covariates in the simulation unless you discretize it into group factor variable. 
 
-If you were to spend some time looking through the questions posed on www.phidot.org, you would find numerous questions and discussions that could benefit from a simulation analysis. The simulation capability we describe here provides the tools necessary for exercises such as:
+The primary function in the RMark package is called mark and in SimMark it is called simmark. There are differences between these 2 functions but it is primarily with the arguments providing the additional values needed for simulation rather than estimation. 
+
+Use of these packages with particular mark-recapture type models requires the user to understand the model and its parameters. A list of the models (data types) and their parameters are listed in MarkModels.pdf which is in the RMark subdirectory of the version specific R library on your machine. For a description of the models and their parameters see the help files in MARK and the documentation provided in Cooch and White book (https://ecooch.github.io/markbook.github.io/).
+
+If you were to spend some time looking through the questions posed on the list server www.phidot.org, you would find numerous questions and discussions that could benefit from a simulation analysis. The simulation capability we describe here provides the tools necessary for exercises such as:
 
 1) planning field surveys prior to their conduct to derive expected precision on parameters of interest
 2) evaluating failure of assumptions such as closure or trap dependence
@@ -53,22 +57,32 @@ mod=simmark(simdata,releases=release.values,seed=3157,numsims=10,
                                     p=list(formula=~-1+time:group))
 ```
 
-Still within the simmark function, the real list is created to provide the real parameter values to be used to generate each of the 10 simulations.  
+Still within the simmark function, the real list is created to provide values for the real parameters to be used to generate each of the 10 simulations.  
 
 ```{r simple example reals}
 real=list(Phi=rep(0.5,(nocc-1)*ngroups),p=rep(0.9,(nocc-1)*ngroups)) 
 ```
 
-The complete syntax for the simmark function to run the simulations with variables to stop output to the screen is as follows with the result stored in mod:
-```{r simple example 2}
+The complete syntax for the simmark function to run the simulations including variables to stop output to the screen is as follows with the result stored in mod:
+```{r simple example 2a}
 mod=simmark(simdata,releases=release.values,seed=3157,numsims=10,  
               model.parameters=list(Phi=list(formula=~-1+time:group),
                                     p=list(formula=~-1+time:group)),
-              real=list(Phi=rep(0.5,(nocc-1)*ngroups),p=rep(0.9,(nocc-1)*ngroups) ),
-              silent=TRUE)
+              real=list(Phi=rep(0.5,(nocc-1)*ngroups),p=rep(0.9,(nocc-1)*ngroups)),
+              silent=TRUE,invisible=TRUE)
+```
+The same model can be specified with parameter values specified with the argument beta which are the values of the parameters on the link scale. The link function for these parameters is logit and we use the package function logit_from_real to convert the real values to beta values:
+```{r simple example 2, eval=FALSE}
+mod=simmark(simdata,releases=release.values,seed=3157,numsims=10,  
+              model.parameters=list(Phi=list(formula=~-1+time:group),
+                                    p=list(formula=~-1+time:group)),
+              beta=list(Phi=logit_from_real(rep(0.5,(nocc-1)*ngroups)),
+                        p=logit_from_real(rep(0.9,(nocc-1)*ngroups))),
+              silent=TRUE,invisible=TRUE)
 ```
 
-Summary statistics for the real parameters based on the 10 simulations can be obtained from the real.summary list element in mod. The following are the values needed to assess the standard errors of the 24 estimates, 4 of which are not individually identifiable.
+
+Summary statistics for the real parameters based on the 10 simulations can be obtained from the real.summary list element in mod (likewise mod$beta.summary) The following are the real values needed to assess the standard errors of the 24 estimates, 4 of which are not individually identifiable.
 
 ```{r simple example 3}
 mod$real.summary
@@ -78,12 +92,12 @@ From this output, you can see that the standard errors on Phi increase from appr
 
 ## More Detailed Description
 
-SimMark follows the same pattern of model development steps as in RMark with some very slight differences. We will step through the arguments of the simmark function to describe the model development and simulation. 
+SimMark follows the same pattern of model development steps as in RMark with a few differences. We will step through the arguments of the simmark function to describe the model development and simulation. 
 
 ### Initiating the simulation (data argument)
-Unlike parameter estimation in RMark where you have data to analyze there are not necessarily any to initiate the simulation. But some data are necessary to create the design data (ddl) and they must fit the structure of the model (eg. correct values in the capture history, number of occasions, group structure etc). This was a minor stumbling block in initially developing the package. 
+Unlike parameter estimation in RMark where you have data to analyze there are not any for simulation. But some data are necessary to initiate the simulation and they must fit the structure of the model (eg. correct values in the capture history, number of occasions, group structure etc) you want to simulate. 
 
-Rather than requiring the user to provide the initial data, the package has a function called create.data which creates a small amount of dummy data for the specific model (eg CJS, POPAN etc) with a specified number of occasions, groups, strata and other values needed for the particular model. The initial data contains as little as one record per group for CJS and some other models.  Thus, you could create your own initial data or use an existing data set and if you do, then simmark will call process.data with the specified model and other arguments such as nocc and ngroups for number of occasions and number of groups. However, create.data will work with all of the models supported for simulation so it is the simplest approach. In addition to creating the initial data, create.data calls process.data so the value passed for data is a processed data list and simmark skips that step. Below we describe the manner in which create.data constructs initial data for some of the models.  
+Rather than requiring the user to provide the initial data, the package has a function called create.data which creates a small amount of dummy data for the specific model (eg CJS, POPAN etc) with a specified number of occasions, groups, strata and other values needed for the particular model. The initial data contains as little as one record per group for CJS and other similar models.  You could create your own initial data to pass to simmark, but it is simpler to use create.data which will work with all of the models supported for simulation. In addition to creating the initial data, create.data calls process.data so the value passed for the data argument is a processed data list. Below we describe the manner in which create.data constructs initial data for some of the models.  
  
 For CJS type models a capture history with all 1's with a specified number of occasions is sufficient and if there are groups, then a factor variable named "group" and an alternate defined by groupname argument which defaults to "grp". Both are included and a capture history is given for each group. 
 
@@ -140,13 +154,13 @@ ddl$p
 str(ddl$p)
 ```
 
-We want a factor variable for time which has separate levels for times 2, 3 and 4&5. We can use the R function cut to bin time but it uses numeric values so we can do it with Time as follows:
+We want a factor variable for time which has separate levels for times 2, 3 and 4&5. We can use the R function cut to bin time by converting it to numeric but realize that factor variables are enumerated from 1 to 4 here and not the values 2 to 5.
 ```{r bin time for p}
-ddl$p$timebin=cut(ddl$p$Time+2,c(1,2,3,6),labels=c("2","3","4&5"))
-ddl$p
+ddl$p$timebin=cut(as.numeric(ddl$p$time),c(0,1,2,5),labels=c("2","3","4&5"))
+ddl$p[,-1] # first column is dropped to fit on page
 ```
 
-Without any further explanation of the arguments, we show an example in which we simulate 10 replicates using this design data and show the summary of the real parameter values.
+Without any further explanation of the arguments, we show an example in which we simulate 10 replicates using this design data and show the summary of the real parameter values from the specified beta values.
 ```{r fit phi(time)p(timebin)}
 mod=simmark(simdata,ddl=ddl,
             model.parameters=list(Phi=list(formula=~-1+time),p=list(formula=~-1+timebin)),
@@ -157,23 +171,82 @@ mod$real.summary
 
 The flexibility of RMark and SimMark come from modifying the design data to suit your needs. Fields can be added to the design data such as environmental variables that might affect survival or capture probability and real parameter values can be fixed by adding a field called fix and specifying values or NA for estimated parameters.  For more details see the help files and documentation for RMark.
 
-### Parameter Formulas (model.parameters argument)
-The next step is to define model.parameters which is a list of parameter specific formulas that define the model to be simulated. For each parameter, its formula is used with its design data in the R function model.matrix to create a design matrix for the parameter and these are merged into a single design matrix for the model. They are merged as separate blocks that do not share columns or rows except that some pairs of related parameters (e.g., p and c in closed models) are allowed to share columns of the design matrix when say p=c or differs by a constant amount as we show in the example below. Note that that we don't specify a formula for f0 (the number not caught) because all parameters have a default formula which is ~1 for this parameter. Also, the true value of f0 is not relevant and is not used for simulating the data because it is the number of releases (N=300) which determines the closed population size for the simulation. 
 
-```{r closed share}
-simdata=create.data("Closed",nocc=5,ngroups=1)
-mod=simmark(simdata,model.parameters=list(p=list(formula=~-1+time+c,share=TRUE)),
-            releases=300,numsims=10,beta=list(p=c(rep(0,5),1),f0=log(100)),silent=TRUE)
+### Parameter Formulas (model.parameters argument)
+The next step is to define model.parameters which is a list of parameter specific formulas that define the model to be simulated. Understanding model.parameters and the R formula notation is fundamental to RMark and SimMark. If you are an RMark user or you are familiar with R formulas you will find this material fairly straightforward. If not, you will need to learn about R formulas and read the documentation for RMark but we will give a brief description here.
+
+For each parameter, its formula is used with its design data in the R function model.matrix to create a design matrix for the parameter. This is done for each parameter and they are are merged into a single design matrix as separate blocks that do not share columns or rows with an exception we will describe later. 
+
+As an example, we will use the closed model which has parameters p (initial capture probability), c (recapture probability), and f0 (the estimated number which were not caught). The size of the population is derived as the total number caught ($M_t+1$) + f0. Initially we will specify p to vary by time, c to vary by time and f0 should always vary by group if more than one group.
+
+```{r closed formulas}
+nocc=5
+ngroups=2
+simdata=create.data("Closed",nocc=nocc,ngroups=ngroups)
+ddl=make.design.data(simdata)
+model.parameters=list(p=list(formula=~-1+time),c=list(formula=~-1+time),f0=list(formula=~-1+group))
+```
+
+The parameter specific parts of the design matrix are shown below. Note there are 5 values for p but only 4 for c because recaptures only occur on occasions 2 through 5.
+```{r closed dm}
+# p design; there are 5 p for each of 2 groups
+model.matrix(model.parameters$p$formula,ddl$p)
+# c design; there are 4 c for each of the 2 groups
+model.matrix(model.parameters$c$formula,ddl$c)
+# f0 design
+model.matrix(model.parameters$f0$formula,ddl$f0)
+```
+The design matrices for each parameter are merged into a single design matrix for the model. In most cases they are merged as separate blocks that do not share columns or rows. An exception is made for some pairs of parameters (p and c) that need to share columns of the design matrix. But before we go any further with that explanation we need to describe specification of values of the parameters defined by the formulas.
+
+### Parameter Values (beta and real arguments)
+The design matrix specifies the values on the link scale (eg logit, log, sin etc). The multiplication of a design matrix row and the beta parameter values provides the model parameter value on the link scale. Using the above example for p we will specify the beta parameters on the logit scale to be logit_from_real(rep(.4,nocc)) which gives a beta value such that the real value for p will be 0.4. 
+```{r logit from real}
+beta=logit_from_real(rep(.4,nocc))
+beta
+```
+If we multiply the design matrix for p with the transposed vector of the beta values we get the value of p on the link (logit) scale. In this case they are all the same because we repeated the value nocc=5 times. There are 10 values because there are 2 groups.
+```{r logit for link}
+dm=model.matrix(model.parameters$p$formula,ddl$p)
+# multiply matrix and vector
+dm%*%beta
+```
+Thus the most logical way to specify values is to use beta parameter values but they are not really intuitive. Real values like p=0.2 or 0.8 are much more intuitive. You can specify parameters in terms of real values as we showed in the simple example above but it is limited to the situation in which the entire design matrix is an identity matrix. Note that even though the design matrices for each parameter is an identity matrix, when they are put together in a single design matrix, they are not always in the correct order for the full design matrix to be an identity matrix. Thus, it is easiest to define the beta values and use the functions logit_from_real, mlogit_from_real or log to specify the real values but convert them to the link scale. 
+
+If you specify real values, the length of the vector of parameter values must match the number of rows in the 
+design matrix for each parameter. If you specify beta values, the length of the vector of values must match the number of columns in the design matrix for each parameter. In both cases they are assigned in order. You can check to make sure they are in the order you want by looking at beta.values or real.values in the returned value from simmark. 
+
+### Paired Parameter Formulas
+Continuing with the closed model example above, both p and c default to the logit link and f0 is a log link to provide a value >0. The releases=300 specifies a population size of 300 for each group. Beta values are specified for p and c as using the logit_from_real function. Values must be specified for f0 but they are not relevant because the population size and p determine f0. The code below generates 10 simulations and we show the summary for the real and derived parameters. However, this model is not identifiable with p=1 for occasion 5.
+
+```{r closed run1}
+beta.values=list(p=logit_from_real(rep(.4,nocc)),c=logit_from_real(rep(.2,nocc-1)),f0=rep(log(100),ngroups))
+mod=simmark(simdata,model.parameters=model.parameters,
+            releases=300,numsims=10,beta=beta.values,silent=TRUE)
 mod$real.summary
 mod$derived.summary
 ```
 
-### Parameter Values (beta and real arguments)
+What is needed is an additive difference between p and c.  This is possible because RMark identifies specific pairs of parameters as being able to share columns in the design matrix. If you examine the design data for p and c you'll see that each contains a column c and for parameter p the values of c are 0 and for parameter c the column c is 1. The design data must have the same columns to share.
+```{r closed c column}
+ddl$p
+ddl$c
+```
+Pairs like these are allowed to share columns in the design matrix and that is accomplished by binding the rows of the design matrix and using a single formula for the dominant parameter which is p in this case. The specification for p in model.parameters would be p=list(formula=~-1+time+c,share=TRUE) for the additive model and p=list(formula=~-1+time,share=TRUE) for a model in which p=c. In RMark this is accomplished by doing the following:
+```{r closed share_build}
+# additive model
+model.matrix(~-1+time+c,rbind(ddl$p,ddl$c))
+# p=c model
+model.matrix(~-1+time,rbind(ddl$p,ddl$c))
+```
 
-The parameters used to simulate the data can be specified as beta values (on the link scale) or as real values. The latter only works if the entire design matrix is an identity matrix. Note that even though the design matrices for each parameter are identity matrices, when the are put together in a single design matrix, they are not always in the correct order for the full design matrix to be an identity. Thus, it is easiest to define the beta values and use the functions logit_from_real, mlogit_from_real or log to specify the real values but convert them to the link scale. 
-
-If you specify real values, the length of the vector of values must match the number of rows in the simplified
-design matrix for each parameter. If you specify beta values, the length of the vector of values must match the number of columns in the design matrix for each parameter. In both cases they are assigned in order. You can check to make sure they are in the order you want by looking at beta.values or real.values in the returned value from simmark. 
+When you share columns for 2 parameters, the formula is provided for the dominant parameter (p) and no formula is provided for the subordinate parameter (c). In the beta argument the value for c is provided as the last beta for p because it is at the end of the formula. Below we have p=0.4 and if we want c to be less at 0.3 then the beta value specified for column c is logit_from_real(0.3)-logit_from_real(0.4)=-0.4418.  
+```{r closed share}
+model.parameters=list(p=list(formula=~-1+time+c,share=TRUE),f0=list(formula=~-1+group))
+beta.values=list(p=c(logit_from_real(rep(.4,nocc)),logit_from_real(0.3)-logit_from_real(0.4)),f0=rep(log(100),ngroups))
+mod=simmark(simdata,model.parameters=model.parameters,releases=300,numsims=10,beta=beta.values,silent=TRUE)
+mod$real.summary
+mod$derived.summary
+```
 
 ### Release and Marked Values (releases and marked arguments)
 Possibly one of the more confusing arguments is releases. It can either be a constant, matrix or array. A constant provides a single value (e.g., releases=200) which are the initial number for the study. A matrix provides a column of releases for each of the ngroups. The matrix should have a column for each of the groups (ngroups) and the number of rows should be either the number of occasions (nocc) or one less (nocc-1) depending on the model. A three-dimensional array is used to specify releases for multistate models where the first dimension is either nocc or nocc-1, the second dimension is the number of states, and the third dimension is the number of groups (ngroups). The following are examples of each. We suggest using the array format for consistency unless a constant is appropriate

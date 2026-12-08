@@ -37,7 +37,7 @@ read_fortran_records_to_array <- function(file, nestimates, endian = "little") {
   #
   # create column names depending on values of arguments
   #
-    cnames=c("-2logL","Deviance","df.data","df.dev","df.model",paste("BetaTrue",1:ncovs,sep=""),paste("BetaEst",1:ncovs,sep=""),paste("BetaSE",1:ncovs,sep=""))
+    cnames=c("-2logL","FletcherChat","Deviance","df.data","df.dev","df.model",paste("BetaTrue",1:ncovs,sep=""),paste("BetaEst",1:ncovs,sep=""),paste("BetaSE",1:ncovs,sep=""))
     if(nlogit>0)  cnames=c(cnames,paste("RealTrue",1:nlogit,sep=""),paste("RealEst",1:nlogit,sep=""),paste("RealSE",1:nlogit,sep=""))
     if(nderived>0)cnames=c(cnames,paste("DerivedEst",1:nderived,sep=""),paste("DerivedSE",1:nderived,sep=""))  
     colnames(out) <- cnames
@@ -62,8 +62,8 @@ if(length(x)!=0)
   eval(parse(text=out[x+1]))
   eval(parse(text=out[x+2]))
   eval(parse(text=out[x+3]))
-  # First 5 values are -2logL, deviance, ndf, ndfdev, and estimated number of parameters
-  nestimates=5+(ncovs*3+nlogit*3+nderived*2)
+  # First 6 values are -2logL, FletcherChat deviance, ndf, ndfdev, and estimated number of parameters
+  nestimates=6+(ncovs*3+nlogit*3+nderived*2)
   model$simresults = read_fortran_records_to_array(filename,nestimates)
   
   # compute summaries of betas and reals
@@ -103,7 +103,7 @@ if(length(x)!=0)
     dfderived[,3]=sqrt(diag(var(model$simresults[,derived_est,drop=FALSE])))
     dfderived[,4]=apply(model$simresults[,derived_est,drop=FALSE],2,min)
     dfderived[,5]=apply(model$simresults[,derived_est,drop=FALSE],2,max)
-    row.names(dfderived)=sapply(strsplit(model$input[grep("dlabel",model$input)],"="),function(x)x[2])
+    row.names(dfderived)=sapply(strsplit(model$input[grep("dlabel",model$input)],"="),function(x)substr(x[2],1,nchar(x[2])-1))
     colnames(dfderived)=c("Mean Est","Mean SE","StdDev Est","Minimum","Maximum")
   } else
     dfderived=NULL
