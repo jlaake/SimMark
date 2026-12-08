@@ -1,0 +1,502 @@
+---
+title: "SimMark: A package for simulation with MARK"
+author: "J. Laake and G. White"
+date: "2026-12-08"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+options(digits=5)
+library(SimMark)
+```
+
+## Introduction
+
+Program MARK for Windows, developed by Gary White, consists of a graphical user interface (GUI) for managing data and building models, and the MARK Fortran code that does all of the analysis. The RMark package, developed in R by Jeff Laake, is an alternative interface that reduces the effort of building models for the MARK Fortran code and automates much of it. Until now, simulation was done by the Windows interface, which meant it could not be used on other operating systems and required the user to work through it interactively. Gary has now moved the simulation capability for most of the models into the MARK Fortran code, and Jeff has written the SimMark package described here as an R interface to that code. As a result, data can be simulated from most of the models in MARK on any operating system that has R and a version of the MARK Fortran code compiled for it.
+
+RMark is an R interface to MARK's estimation procedure (`proc estimate`), and SimMark is an interface to its simulation procedure (`proc simulate`). SimMark will eventually be merged into RMark, but for now they are separate packages. Both work the same way: they write an input file (`.inp`) for MARK, MARK writes an output file (`.out`) and other files, and the relevant results are read back into the R workspace. To use the simulation capability, you need R, the RMark and SimMark packages, and a version of the MARK Fortran code (e.g., `mark64.exe`) compiled for your operating system. SimMark depends on RMark, so `library(SimMark)` also loads RMark.
+
+If you already use RMark, SimMark will be easy to learn, because its functions and capabilities are nearly identical. If you are new to RMark, `library(SimMark)` displays links to the RMark documentation, and both packages include help files with examples. Almost anything you can do in RMark you can also do in SimMark. The one major exception is individual covariates: the simulation cannot handle them unless you discretize each one into a group factor variable.
+
+The main function in RMark is `mark`, and its counterpart in SimMark is `simmark`. The two functions differ mainly in the arguments that supply the extra values needed for simulation rather than estimation.
+
+To use either package with a particular type of mark-recapture model, you need to understand that model and its parameters. The models (data types) and their parameters are listed in `MarkModels.pdf`, which is in the `RMark` subdirectory of the version-specific R library on your machine. For descriptions of the models and their parameters, see the MARK help files and Cooch and White's *Program MARK: A Gentle Introduction* (https://ecooch.github.io/markbook.github.io/).
+
+If you spend some time reading the questions posted on the phidot.org forum (www.phidot.org), you will find many that a simulation study could help answer. The simulation capability described here provides the tools for tasks such as:
+
+1) planning field studies, by estimating the precision to expect for parameters of interest before any data are collected;
+2) evaluating the consequences of violated assumptions, such as lack of closure or trap dependence;
+3) generating data from a known model to evaluate another estimation approach, such as a model fitted with NIMBLE.
+
+## A Simple Example
+
+Before getting into the details, we work through a simple example modeled on the dipper study to show what the simulation capability can do. Here we explain the syntax and arguments only briefly; the next section describes them in detail.
+
+Suppose you plan to repeat the dipper CJS study to estimate survival. You expect to mark 50 birds in each of 2 groups with individually identifiable leg bands and release them on the first occasion, and then to release 20 newly marked birds in each group on each of the next 5 occasions. (Releases on the last occasion would provide no information, because those birds could never be recaptured.) Based on the earlier study, you guess that annual apparent survival will be about 0.5 and that you will resight 90% of the marked birds that are alive. What you most want to know is the standard errors to expect for the time-specific survival estimates, and simulation is the right tool for that.
+
+First, `create.data` creates pseudo-data to start the simulation. The statements below give it the data type (`"CJS"`), the number of occasions (7) and the number of groups (2):
+
+```{r simple example 1a}
+# CJS 7 occasions, 2 groups, Phi(g*t)p(g*t) model
+nocc=7
+ngroups=2
+init.data=create.data("CJS",nocc,ngroups)
+```
+
+Next, specify the number of birds released on each occasion in each group (the `releases` argument is explained in detail later):
+```{r simple example 1b}
+release.values=array(c(50,20,20,20,20,20),dim=c(nocc-1,1,ngroups))
+```
+
+The objects `init.data` and `release.values` are passed to `simmark`, which builds the simulation input for MARK. The argument `seed=3157` sets the starting point of the random number sequence, and `numsims=10` requests 10 simulated data sets. The default, `seed=0`, takes the starting seed from the computer clock; we give a non-zero seed so that the results can be repeated. The `model.parameters` argument gives a formula for each of the 2 parameters, `Phi` and `p`. Both use the R formula `~-1+time:group`, which removes the intercept and gives a separate parameter for each combination of time and group (a full interaction model). This makes it easier to specify parameter values, because each one stands on its own instead of being expressed relative to an intercept, as it would be with `~time*group`. The first part of the call is:
+
+```{r simple example syntax, eval=FALSE}
+mod=simmark(init.data,releases=release.values,seed=3157,numsims=10,
+              model.parameters=list(Phi=list(formula=~-1+time:group),
+                                    p=list(formula=~-1+time:group))
+```
+
+The call also needs values for the real parameters, which are used to generate each of the 10 simulations. These are supplied with the `real` argument, a list with one vector of values for each parameter:
+
+```{r simple example reals}
+real=list(Phi=rep(0.5,(nocc-1)*ngroups),p=rep(0.9,(nocc-1)*ngroups))
+```
+
+The complete call is shown below. It includes `silent=TRUE` and `invisible=TRUE` to suppress output to the screen, and the results are stored in `mod`:
+```{r simple example 2a}
+mod=simmark(init.data,releases=release.values,seed=3157,numsims=10,
+              model.parameters=list(Phi=list(formula=~-1+time:group),
+                                    p=list(formula=~-1+time:group)),
+              real=list(Phi=rep(0.5,(nocc-1)*ngroups),p=rep(0.9,(nocc-1)*ngroups)),
+              silent=TRUE,invisible=TRUE)
+```
+Alternatively, the same model can be specified with the `beta` argument, which gives parameter values on the link scale. These parameters use the logit link, so the package function `logit_from_real` converts the real values to beta values:
+```{r simple example 2, eval=FALSE}
+mod=simmark(init.data,releases=release.values,seed=3157,numsims=10,
+              model.parameters=list(Phi=list(formula=~-1+time:group),
+                                    p=list(formula=~-1+time:group)),
+              beta=list(Phi=logit_from_real(rep(0.5,(nocc-1)*ngroups)),
+                        p=logit_from_real(rep(0.9,(nocc-1)*ngroups))),
+              silent=TRUE,invisible=TRUE)
+```
+
+
+Summary statistics for the real parameters across the 10 simulations are in the `real.summary` element of `mod` (summaries for the beta parameters are in `mod$beta.summary`). The table below has what you need to assess the standard errors of the 24 real parameters, 4 of which are not separately identifiable.
+
+```{r simple example 3}
+mod$real.summary
+```
+
+The `Mean SE` column shows that the expected standard errors for the identifiable survival rates range from about 0.08 to about 0.09. The exceptions are the 2 survival rates for the interval between occasions 6 and 7. These are confounded with the capture probabilities for occasion 7 and so are not identifiable, which is why their mean SEs are so large. Even with only 10 replicates, the mean SEs of the identifiable survival rates agree reasonably well with the standard deviations of the estimates across replicates (`StdDev Est`). To find how many birds you would need to mark each year, you can rerun the simulation with different values of `releases`. Our goal here is only to show how powerful and simple SimMark is to use.
+
+## More Detailed Description
+
+SimMark follows the same steps as RMark for building a model, with a few differences. Below we work through the arguments of `simmark` to describe how a model is built and simulated.
+
+### Initiating the simulation (`data` argument)
+
+In RMark you estimate parameters from data you have collected, but in a simulation there are no data. Some data are still needed to start the simulation, though, and they must match the structure of the model you want to simulate (e.g., valid values in the capture history, the number of occasions, the group structure).
+
+Rather than asking you to supply these initial data, the package provides a function, `create.data`, which creates a small set of initial data for a specified model (e.g., CJS, POPAN), with the number of occasions, groups, strata and any other values that model needs. For CJS and similar models, the initial data can be as little as one record per group. You could build your own initial data for `simmark`, but `create.data` is simpler and works for all of the models that support simulation. `create.data` also calls `process.data`, so the value it returns, which you pass as the `data` argument, is a processed data list. Below we show how `create.data` builds the initial data for several models.
+
+For CJS-type models, a single capture history of all 1s with the specified number of occasions is enough. If there are groups, the data contain one capture history per group and two factor variables that identify the group: one named `group`, and one whose name is set by the `groupname` argument (default `"grp"`).
+
+
+```{r create.data}
+init.data=create.data("CJS",nocc=8,ngroups=2)
+init.data$data
+```
+
+The code above displays only the data, but `init.data` is a processed data list, which also contains values that describe the model and data. Below we show the names of its elements, then the first 7 elements.
+
+```{r show.init.data}
+names(init.data)
+init.data[1:7]
+```
+
+For multistate models, every state must appear in the data. You need only specify the number of states; they are labeled with capital letters, starting at A.
+
+```{r create MS data}
+init.data=create.data("Multistrata",nocc=8,ngroups=2,nstates=3,groupname="sex")
+init.data$data
+```
+
+For models with two characters per occasion in the capture history, such as models with a live and a dead position for each occasion, building the initial data is more complicated, but `create.data` and some helper functions handle all of it. For these models, `nocc` is the number of live-dead pairs, so the capture history has 2*`nocc` characters.
+
+```{r create LD data}
+init.data=create.data("Burnham",nocc=8,ngroups=2)
+init.data$data[1:10,]
+```
+
+For robust design models, `nocc` is the length of the capture history (the total number of secondary occasions), and `time.intervals` defines how the secondary occasions are divided into primary sessions: an interval of 0 separates occasions within a session, and a non-zero interval separates sessions. One confusing point is that in the processed data list that is returned, `nocc` is the number of primary sessions, and `nocc.secondary` gives the number of secondary occasions in each session, as shown below.
+
+```{r create RD data}
+init.data=create.data("Robust",nocc=11,ngroups=2,time.intervals=c(0,0,1,0,0,0,0,1,0,0))
+init.data$data
+init.data$nocc
+init.data$nocc.secondary
+```
+
+### Design data list (`ddl` argument)
+
+If you do not supply `ddl` to `simmark`, the processed data are passed to the RMark function `make.design.data` to create a default design data list (ddl). The ddl is a list of data frames, one for each parameter, with a row for each parameter index in the PIM structure chosen for that parameter. Its columns can include time, cohort, age and group factor variables, as well as any other variables you add. To modify the design data, you can pass values to the `design.parameters` argument, which `simmark` uses in its call to `make.design.data`. The most flexible approach, however, is to call `make.design.data` yourself with the processed data list returned by `create.data`, modify the design data, and pass the result to `simmark` as `ddl`.
+
+The following CJS example assumes that capture probability is the same on the last 2 occasions, so that `Phi` and `p` are not confounded on the last occasion. First, create a processed data list, `init.data`, for 5 occasions and 1 group, and pass it to `make.design.data`:
+
+```{r cjs create.data}
+init.data=create.data("CJS",nocc=5,ngroups=1)
+ddl=make.design.data(init.data)
+```
+
+Next, display the design data for `p` and its structure, which lists each field and its type (integer, numeric or factor). Note that `time` is a factor whose levels start at 2, the first occasion on which released animals can be recaptured, whereas `Time` is numeric and shifted to start at 0.
+```{r show ddl_p}
+ddl$p
+str(ddl$p)
+```
+
+We want a factor variable for time with separate levels for occasions 2 and 3 and a combined level for occasions 4 and 5. The R function `cut` can bin `time` once it is converted to numeric, but keep in mind that the converted values are the factor's level numbers (1 to 4), not its labels (2 to 5).
+```{r bin time for p}
+ddl$p$timebin=cut(as.numeric(ddl$p$time),c(0,1,2,5),labels=c("2","3","4&5"))
+ddl$p[,-1] # first column is dropped to fit on page
+```
+
+Using this design data, we simulate 10 replicates and summarize the real parameter values implied by the specified beta values (the arguments are explained in the following sections):
+```{r fit phi(time)p(timebin)}
+mod=simmark(init.data,ddl=ddl,
+            model.parameters=list(Phi=list(formula=~-1+time),p=list(formula=~-1+timebin)),
+            releases=1000,numsims=10,beta=list(Phi=rep(0,4),p=rep(2.2,3)),
+            silent=TRUE)
+mod$real.summary
+```
+
+Much of the flexibility of RMark and SimMark comes from tailoring the design data to your needs. For example, you can add fields for environmental variables that might affect survival or capture probability, and you can fix real parameter values by adding a field named `fix` that holds the fixed value, or `NA` for parameters to be estimated. For details, see the RMark help files and documentation.
+
+
+### Parameter formulas (`model.parameters` argument)
+The next step is to define `model.parameters`, a list with a formula for each parameter; together, the formulas define the model to be simulated. Understanding `model.parameters` and R formula notation is fundamental to both RMark and SimMark. If you use RMark or know R formulas, this material will be straightforward. If not, you will need to read about R formulas and the RMark documentation, but we give a brief description here.
+
+For each parameter, its formula and its design data are passed to the R function `model.matrix` to create a design matrix for that parameter. The design matrices for all of the parameters are then merged into a single design matrix as separate blocks that share no rows or columns, with one exception that we describe later.
+
+As an example, we use the closed-population model, which has the parameters `p` (probability of first capture), `c` (probability of recapture) and `f0` (the number of animals never caught). Population size is derived as the number of distinct animals caught ($M_{t+1}$) plus `f0`. To start, we let `p` and `c` vary by time; `f0` should always vary by group when there is more than one group.
+
+```{r closed formulas}
+nocc=5
+ngroups=2
+init.data=create.data("Closed",nocc=nocc,ngroups=ngroups)
+ddl=make.design.data(init.data)
+model.parameters=list(p=list(formula=~-1+time),c=list(formula=~-1+time),
+                      f0=list(formula=~-1+group))
+```
+
+The design matrix for each parameter is shown below. Note that each group has 5 values of `p` but only 4 of `c`, because recaptures can occur only on occasions 2 through 5.
+```{r closed dm}
+# p design; there are 5 p for each of 2 groups
+model.matrix(model.parameters$p$formula,ddl$p)
+# c design; there are 4 c for each of the 2 groups
+model.matrix(model.parameters$c$formula,ddl$c)
+# f0 design
+model.matrix(model.parameters$f0$formula,ddl$f0)
+```
+These parameter-specific design matrices are merged into a single design matrix for the model. In most cases they are merged as separate blocks that share no rows or columns. The exception is certain pairs of parameters, such as `p` and `c`, that need to share columns of the design matrix. Before explaining that exception, we need to describe how values are specified for the parameters defined by the formulas.
+
+### Parameter values (`beta` and `real` arguments)
+The design matrix defines the parameters on the link scale (e.g., logit, log, sin). Multiplying a row of the design matrix by the vector of beta parameters gives the value of the corresponding real parameter on the link scale. For `p` in the example above, we set the beta parameters to `logit_from_real(rep(.4,nocc))`, the values on the logit scale that make the real value of `p` equal to 0.4.
+```{r logit from real}
+beta=logit_from_real(rep(.4,nocc))
+beta
+```
+Multiplying the design matrix for `p` by this vector of beta values gives the values of `p` on the link (logit) scale. They are all the same because we repeated the same value `nocc` = 5 times, and there are 10 of them because there are 2 groups.
+```{r logit for link}
+dm=model.matrix(model.parameters$p$formula,ddl$p)
+# multiply matrix and vector
+dm%*%beta
+```
+Beta values are therefore the most direct way to specify parameter values, but they are not intuitive; real values such as p = 0.2 or 0.8 are much easier to think about. You can specify real values directly, as in the simple example above, but only when the full design matrix is an identity matrix. Even when the design matrix for each parameter is an identity matrix, the combined design matrix is not always in the order needed to be an identity matrix. The easiest approach, therefore, is to think in terms of real values but supply them as beta values, converting them to the link scale with `logit_from_real`, `mlogit_from_real` or `log`.
+
+If you specify real values, the length of the vector for each parameter must equal the number of rows in that parameter's design matrix. If you specify beta values, the length must equal the number of columns. In both cases, values are assigned in order. To check that they were assigned in the order you intended, look at `beta.values` or `real.values` in the object returned by `simmark`.
+
+### Paired parameter formulas
+Continuing the closed-model example, `p` and `c` use the logit link by default, and `f0` uses the log link so that its value is greater than 0. The argument `releases=300` sets a population size of 300 for each group, and the beta values for `p` and `c` are computed with `logit_from_real`. Values must also be given for `f0`, but they are not used, because `f0` is determined by the population size and `p`. The code below generates 10 simulations and summarizes the real and derived parameters. However, this model is not identifiable: the estimate of `p` for occasion 5 is 1, the estimates of `f0` are essentially 0, and population size is underestimated.
+
+```{r closed run1}
+beta.values=list(p=logit_from_real(rep(.4,nocc)),c=logit_from_real(rep(.2,nocc-1)),
+                 f0=rep(log(100),ngroups))
+mod=simmark(init.data,model.parameters=model.parameters,
+            releases=300,numsims=10,beta=beta.values,silent=TRUE)
+mod$real.summary
+mod$derived.summary
+```
+
+What is needed is a model in which `p` and `c` differ by an additive constant. This is possible because RMark designates certain pairs of parameters that can share columns of the design matrix. To share columns, the design data for both parameters must have the same columns. If you examine the design data for `p` and `c`, you will see that each contains a column named `c`, which is 0 in the design data for `p` and 1 in the design data for `c`.
+```{r closed c column}
+ddl$p
+ddl$c
+```
+Paired parameters share columns by binding the rows of their design data and using a single formula, given for the dominant parameter, which here is `p`. In `model.parameters`, the additive model is specified as `p=list(formula=~-1+time+c,share=TRUE)`, and a model in which p = c as `p=list(formula=~-1+time,share=TRUE)`. Internally, RMark builds the design matrices as follows:
+```{r closed share_build}
+# additive model
+model.matrix(~-1+time+c,rbind(ddl$p,ddl$c))
+# p=c model
+model.matrix(~-1+time,rbind(ddl$p,ddl$c))
+```
+
+When 2 parameters share columns, a formula is given only for the dominant parameter (`p`), and none for the subordinate parameter (`c`). Because `c` is the last term in the formula, its value is the last element of the beta vector for `p`. Below, p = 0.4; to make c lower, at 0.3, the beta value for column `c` is `logit_from_real(0.3)-logit_from_real(0.4)` = -0.4418.
+```{r closed share}
+model.parameters=list(p=list(formula=~-1+time+c,share=TRUE),f0=list(formula=~-1+group))
+beta.values=list(p=c(logit_from_real(rep(.4,nocc)),logit_from_real(0.3)-logit_from_real(0.4)),
+                 f0=rep(log(100),ngroups))
+mod=simmark(init.data,model.parameters=model.parameters,releases=300,numsims=10,
+            beta=beta.values,silent=TRUE)
+mod$real.summary
+mod$derived.summary
+```
+
+### Release and marked values (`releases` and `marked` arguments)
+`releases` is probably the most confusing argument. It can be a constant, a matrix or an array:
+
+- A constant (e.g., `releases=200`) gives the initial number for the study.
+- A matrix has one column for each group (`ngroups` columns) and either `nocc` or `nocc-1` rows, depending on the model.
+- A three-dimensional array is used for multistate models. Its first dimension is `nocc` or `nocc-1`, its second is the number of states, and its third is the number of groups (`ngroups`).
+
+Examples of each are shown below. We suggest using the array format for consistency, unless a constant is appropriate.
+
+```{r release examples 1}
+# a single initial release value (e.g., number of occupancy sites) or 
+# population size in a closed model
+releases=200
+releases
+# a matrix of releases for a CJS model with 5 occasions and 2 groups
+nocc=5
+ngroups=2
+releases=matrix(c(100,50,50,50,200,50,50,50),nrow=nocc-1,ncol=ngroups)
+releases
+# an array specifying the same values as the above matrix
+releases=array(c(100,50,50,50,200,50,50,50),dim=c(nocc-1,1,ngroups))
+releases
+```
+Constants are used for occupancy models and for models that estimate abundance, such as closed-capture, Jolly-Seber type (e.g., POPAN) and robust design models. If there is more than one group (`ngroups` > 1), the same value is used for each group. For JS-type models that estimate abundance, such as POPAN, a constant is all you need; parameters such as the probability of entry (`pent`) control the occasions on which animals enter. To specify a different value for each group, use the matrix or array format, as shown below.
+```{r release examples 2}
+releases=matrix(c(100,200),nrow=1,ncol=2)
+releases
+```
+For closed models, you can also specify releases on later occasions, so that new animals enter the population, to explore the effect of a lack of closure.
+
+For CJS-type models, `releases` can be a matrix with a row for each occasion and a column for each group, or an array as shown above. For live-dead models, releases can be specified for every live occasion, because dead recoveries are sampled after the last live occasion. Here `nocc` is the number of live occasions, and the capture history has 2*`nocc` characters, as shown below for the Seber recovery model.
+```{r release examples 3}
+nocc=10
+ngroups=2
+init.data=create.data("Recovery",nocc,ngroups)
+# Show number of characters in capture history
+nchar(init.data$data$ch[1])
+# Release 1000 on initial occasion and 100 on each of the following occasions
+releases=array(rep(c(1000,rep(100,nocc-1)),ngroups),dim=c(nocc,1,ngroups))
+releases
+```
+For models with strata (states), `releases` should be a three-dimensional array (occasions, strata, groups). Here we work through the first part of the example in `help("SimMS")`, with comments in the code. The `"Multistrata"` model is an extension of CJS that conditions on release, so releases are given for only `nocc-1` occasions, but for each state.
+```{r multistate example a}
+# multistrata 5 occasions,3 states, 1 group
+#  S(stratum)p(stratum)Psi(stratum:tostratum) model; specify beta values
+nocc=5
+ngroups=1
+nstates=3
+# create initial data
+init.data=create.data("Multistrata",nocc,ngroups,nstates)
+# use make.design.data to specify a constant PIM for Psi which reduces
+# the number of real parameters
+ddl=make.design.data(init.data,parameters=list(Psi=list(pim.type="constant")))
+# for MS model, releases are a 3-way array with dimensions nocc-1,nstates,ngroups
+releases=array(c(1000,0,0,0),dim=c(nocc-1,nstates,ngroups))
+releases
+```
+R recycles the vector `c(1000,0,0,0)` for each of the 3 states, so the releases are identical for every state. To have different releases in each state, but the same releases in each of 2 groups, you could use:
+```{r multistate example b}
+releases=array(c(1000,0,0,0,500,0,0,0,700,0,0,0),dim=c(nocc-1,nstates,ngroups=2))
+releases
+```
+To have different values for each group, extend the vector. The example below uses the `rep` function to avoid typing each 0, which can be tedious when `nocc` is large.
+```{r multistate example c}
+ngroups=2
+releases=array(c(1000,rep(0,3),500,rep(0,3),700,rep(0,3),400,rep(0,3),100,
+                 rep(0,3),300,rep(0,3)), dim=c(nocc-1,nstates,ngroups))
+releases
+```
+
+The `marked` argument is needed for mark-resight models and is similar to `releases`, but it must be an array or a matrix; it cannot be a constant. There are currently no multistate mark-resight models, so in array form the number of strata (states) is fixed at 1, and the 3 dimensions are (occasions, 1, groups), where occasions are the number of sessions; for example, `marked=array(c(100,40,20),dim=c(nocc,1,ngroups))`. As a matrix, its dimensions are `nocc` by `ngroups`. `releases` and `marked` must have the same structure and dimensions, and each value of `marked` must be less than the corresponding value of `releases`.
+
+
+### Simulation control arguments
+A few more `simmark` arguments remain to be described. `simfile` sets the name of the binary file of simulation results (default `simresults.bin`). `simdata` sets the name of the file that will hold the simulated data sets. If `simdata=NULL` (the default), each simulated data set is analyzed with the same model used to generate it, and the results are stored in `simfile`. If a file name is given for `simdata`, the simulated data sets are written to that file and no estimation is done. None of the examples so far has set `simdata`, but the examples below do.
+
+The arguments `invisible`, `silent` and `delete` all default to `FALSE`. `invisible=TRUE` prevents any output from being displayed, and `silent=TRUE` prevents any messages, including errors, from being displayed. `delete=TRUE` deletes the `.inp` file and its associated output files after the model results are stored in the R workspace. If you don't want to delete them right away, you can remove them later: `cleanup(ask=FALSE)` removes the extra files created by `mark` in RMark, and `cleanup(ask=FALSE,prefix="simmark")` removes those created by `simmark`.
+
+`simmark` also has other arguments that are not used. To speed development of the package, the RMark functions `mark` and `make.mark.model` were copied to create `simmark` and `make.simmark.model`, which were then modified to work with `proc simulate` in MARK rather than `proc estimate`. As a result, a number of arguments are currently unused. Some of them, such as `nocc` and `initial`, may look useful, but they are not. We will remove these arguments in a future version.
+
+
+## Further Examples
+
+### Simulating data and fitting the same model
+
+The simple dipper-like example and all of the other examples so far have estimated parameters with the same model used to simulate the data. Many more examples of this approach are in the help files for `SimCJS`, `SimMS`, `SimRobust`, `SimOccupancy`, `SimOpenAbundance` and `SimClosedAbundance`. For example, `?SimCJS` displays the example code, which you can copy, paste and modify for your own needs, and `example("SimCJS")` runs it directly. Below we describe two examples in which data are simulated with `simmark` and then analyzed with `mark`, using a different model.
+
+### Simulating data and fitting a different model
+
+The first example simulates CJS data with constant survival and time-varying capture probability, and then analyzes the data assuming that both survival and capture probability are constant.
+
+First, create initial data with 4 occasions and 3 groups.
+```{r CJS Sim Mode 2a}
+nocc=4
+ngroups=3
+init.data=create.data("CJS",nocc,ngroups)
+```
+
+Next, define the formulas for `Phi` (constant) and `p` (time-varying). We use `~-1+time` for `p` rather than `~time` so that the value of `p` on each occasion can be specified separately rather than relative to an intercept. Then specify the beta values (`beta.values`) on the link scale, which for these parameters is the logit by default. The parameters can be listed in any order; for example, `list(p=c(-.3,0,1),Phi=1)` specifies the same model. The number of values for each parameter must equal the number of columns in its design matrix (here, 3 for `p` and 1 for `Phi`).
+
+```{r CJS Sim Mode 2b}
+# design matrix formulas Phi(.)p(t)
+dm.formulas=list(Phi=list(formula=~1),p=list(formula=~-1+time))
+beta.values=list(Phi=1,p=c(-.3,0,1))
+```
+Next, create an array giving the number released on each occasion: 100 in each of the 3 groups. R recycles the vector for each group, as long as the vector's length divides evenly into the size of the array.
+```{r CJS Sim Mode 2c}
+release.values=array(rep(100,nocc-1),dim=c(nocc-1,1,ngroups))
+```
+
+Then call `simmark` to generate `nreps` = 5 replicate data sets and write them to a file named `data.inp`.
+```{r CJS Sim Mode 2d}
+nreps=5
+mod=simmark(init.data,model.parameters=dm.formulas,releases=release.values,numsims=nreps,
+            beta=beta.values,simdata="data.inp",silent=TRUE)
+```
+
+The function `readSimData` reads the data into R as a list with `nreps` (`numsims`) elements, each containing the simulated data for one replicate.
+```{r CJS Sim Mode 2e}
+simdata=readSimData("data.inp",group.df=data.frame(group=1:ngroups))
+```
+
+With the data in R, you can analyze each replicate with the RMark function `mark` and keep whatever values you need. Here we save the real parameter estimates from a model with constant survival and capture probability.
+
+```{r CJS Sim Mode 2f}
+reals=vector("list",nreps)
+dm.formulas=list(Phi=list(formula=~1),p=list(formula=~1))
+for(i in 1:nreps)
+{
+  mod=mark(simdata[[i]],model="CJS",model.parameters=dm.formulas,silent=TRUE)
+  reals[[i]]=mod$results$real
+}
+print(reals)
+```
+
+The second example considers a study in which dead animals are recovered, and asks how much precision in the survival estimates is lost if the dead recoveries are ignored and only the live recaptures (resightings) are analyzed. To find out, we generate data from a live-dead model and estimate survival with both the live-dead model and a CJS model.
+
+First, create initial data for the Burnham model with `nocc=10` and 1 group.
+
+```{r Both Sim Mode 2a}
+nocc=10
+ngroups=1
+# Create initial data for the Burnham model
+init.data=create.data("Burnham",nocc=nocc,ngroups=ngroups)
+```
+
+Next, simulate `nreps` = 5 data sets from the Burnham model and write them to `data.inp`. The formulas for `S`, `p` and `r` take the default, `~1` (constant), `F` is fixed at 1, and 1000 animals are released at the start of the study (`releases=1000`). The example also shows how to specify real values for the parameters and convert them to beta values with `logit_from_real`. The simulated data sets are then read into `simdata`.
+```{r Both Sim Mode 2b}
+nreps=5
+S=0.8
+p=.3
+r=.4
+mod=simmark(init.data,model.parameters=list(F=list(fixed=1)),
+           releases=1000,numsims=nreps,simdata="data.inp",silent=TRUE,
+           beta=list(S=logit_from_real(S),
+                     p=logit_from_real(p),r=logit_from_real(r)))
+simdata=readSimData("data.inp")
+```
+
+Finally, we loop over the replicates, fit a Burnham model and a CJS model to each, and save the survival estimates and their standard errors. First we create a matrix named `survival`, with `nreps` rows and 4 columns, filled with 0s, to hold the results. For each replicate, `data` holds the simulated data for the `i`th replicate, and `cjsdata` is a copy with the dead-recovery positions removed from the capture histories. The Burnham model is fitted to `data`, the CJS model is fitted to `cjsdata`, and the results are stored in `survival`.
+
+```{r Both Sim Mode 2c}
+
+survival=matrix(0,nrow=nreps,ncol=4)
+# loop over each simulated data set and fit both models with mark and store results
+for(i in 1:nreps)
+{
+ data=simdata[[i]]
+ cjsdata=data
+ cjsdata$ch=sapply(strsplit(data$ch,""),function(x) paste(x[seq(1,2*nocc-1,2)],collapse=""))
+ ldmod=mark(data,model="Burnham",model.parameters=list(F=list(fixed=1)),
+            delete=TRUE,silent=TRUE)
+ cjsmod=mark(cjsdata,model="CJS",delete=TRUE,silent=TRUE)
+ survival[i,]=c(unlist(ldmod$results$real[1,1:2]),unlist(cjsmod$results$real[1,1:2]))
+}
+colnames(survival)=c("Both S","se(Both S)","CJS Phi","se(CJS Phi)")
+print(survival)
+```
+
+### Simulating data with "continuous covariates"
+Continuous numeric covariates can be added to the design data to be an explanatory variable for the model in SimMark in the same manner they are used in RMark. We show an example in which precipitation is added to the design data for capture probability with a CJS model with 5 occasions and 2 group. We start with creating some initial data and create the design data list with the default design data values.
+```{r covariate cjs 1}
+nocc=5
+ngroups=2
+init.data=create.data("CJS",nocc,ngroups)
+ddl=make.design.data(init.data)
+```
+Next we create a dataframe with times 2 through 5 and the 4 precipitation values and use the RMark function merge_design.covariates which creates a column for the precip data, putting in the correct values for each time.
+We show the new dataframe for the design data for p. Note that time is shifted to the first column but its order does not matter.
+```{r covariate cjs 2}
+precip.data=data.frame(time=2:5,precip=c(0,10,2,30))
+ddl$p=merge_design.covariates(ddl$p,precip.data,bygroup=FALSE,bytime=TRUE)
+ddl$p[1:6,]
+```
+Finally, we simulate data using a constant survival and p varying by group and precip and display the summary of the beta and real value estimates. The beta for precip is -0.1 which when multiplied with precip will modify the beta for p from 0 to -3.
+```{r covariate cjs 3}
+model.parameters=list(Phi=list(formula=~1),p=list(formula=~-1+group+precip))
+mod=simmark(init.data,ddl,model.parameters=model.parameters,releases=300,
+            beta=list(Phi=logit_from_real(0.9),p=c(logit_from_real(c(.6,.4)),-0.1)),
+            numsims=10,silent=TRUE)
+ mod$beta.summary
+ mod$real.summary
+```
+
+## Over-Dispersion Estimation
+The simulation capability has also made it possible to compute the median $\hat{c}$ estimate of over-dispersion for some of the models in MARK on operating systems other than Windows. 34 models
+
+MarkNumber/model
+1	CJS
+2	Recovery
+3	Burnham
+4	Known
+5	Closed
+8	Barker
+9	Multistrata
+10	Brownie
+12	Huggins
+21	MSLiveDead
+22	HetClosed
+23	FullHet
+25	HugHet
+26	HugFullHet
+27	Occupancy
+31	LinkBarker
+107	OccupHet
+111	OccupRNPoisson
+112	OccupRNNegBin
+117	OccupRPoisson
+118	OccupRNegBin
+123	MultScalOcc
+130	CJSMixture
+134	LinkBarkMix
+135	CJSRandom
+136	LinkBarkRan
+137	2SpecConOccup
+138	BurnhamLDRE
+139	PMDead
+144	OccRelClos
+145	HugginsRE
+151	OccupancyRE
+156	OccupancyFP
+176	MSBarker
+
+
+```{r cleanup echo=FALSE}
+cleanup(ask=FALSE)
+cleanup(ask=FALSE,prefix="simmark")
+```
