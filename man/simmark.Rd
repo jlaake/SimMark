@@ -244,7 +244,7 @@ Similarly, the argument marked is similar to releases. However, it must be speci
 the number of strata (states)=1.At this time there are no multi-state mark-resight models so the number of strata is fixed to 1. The 3 dimensions of the array are (occasions,strata=1,groups). 
 For examples, marked=array(c(100,40,20),dim=c(nocc,nstates,ngroups)) where nocc is the number of sessions. Alternatively, it can be specified as a 
 matrix with dimensions nocc and ngroups. It cannot be specified as a constant. The structure and dimensions of releases and marked must match
-and the number of marked must be less than the number of releases for each value.
+and the number of marked must be less than or equal to the number of releases for each value.
 The parameters used to simulate the data can be specified as beta values (on link scale) or as real values. The latter only works
 if the entire design matrix is an identity. Note that even though the design matrices for each parameter are identity matrices, when the are put 
 together in single design matrix they are not always in the correct order for the full design matrix to be an identity. It will 

@@ -14,14 +14,14 @@ nocc=40
 ngroups=2
 time.intervals=c(0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0)
 
-simdata=create.data("RDOccupPG",nocc,ngroups,time.intervals=time.intervals)
+init.data=create.data("RDOccupPG",nocc,ngroups,time.intervals=time.intervals)
 
-mod=simmark(simdata,numsims=1,releases=1000,
+mod=simmark(init.data,numsims=1,releases=1000,
            model.parameters=list(Psi=list(formula=~-1+time:group),
            Gamma=list(formula=~-1+time:group),
              p=list(formula=~-1+session:time:group)),
-             beta=list(Psi=rep(logit_from_real(0.65),simdata$nocc*ngroups),
-             Gamma=rep(logit_from_real(0.6),(simdata$nocc-1)*ngroups),
+             beta=list(Psi=rep(logit_from_real(0.65),init.data$nocc*ngroups),
+             Gamma=rep(logit_from_real(0.6),(init.data$nocc-1)*ngroups),
                      p=rep(logit_from_real(0.4),nocc*ngroups)),
            simfile="occupancyresults.bin")
 
@@ -32,14 +32,14 @@ nocc=40
 ngroups=2
 time.intervals=c(0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0)
 
-simdata=create.data("RDOccupPE",nocc,ngroups,time.intervals=time.intervals)
+init.data=create.data("RDOccupPE",nocc,ngroups,time.intervals=time.intervals)
 
-mod=simmark(simdata,numsims=1,releases=1000,
+mod=simmark(init.data,numsims=1,releases=1000,
            model.parameters=list(Psi=list(formula=~-1+time:group),
                                  Epsilon=list(formula=~-1+time:group),
                                 p=list(formula=~-1+session:time:group)),
-           beta=list(Psi=rep(logit_from_real(0.65),simdata$nocc*ngroups),
-           Epsilon=rep(logit_from_real(0.3),(simdata$nocc-1)*ngroups),
+           beta=list(Psi=rep(logit_from_real(0.65),init.data$nocc*ngroups),
+           Epsilon=rep(logit_from_real(0.3),(init.data$nocc-1)*ngroups),
            p=rep(logit_from_real(0.4),nocc*ngroups)),
            simfile="occupancyresults.bin")
 
@@ -50,16 +50,16 @@ nocc=40
 ngroups=2
 time.intervals=c(0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0)
 
-simdata=create.data("RDOccupEG",nocc,ngroups,time.intervals=time.intervals)
+init.data=create.data("RDOccupEG",nocc,ngroups,time.intervals=time.intervals)
 
-mod=simmark(simdata,numsims=1,releases=1000,
+mod=simmark(init.data,numsims=1,releases=1000,
                    model.parameters=list(Psi=list(formula=~-1+group),
                                  Epsilon=list(formula=~-1+time:group),
                                  Gamma=list(formula=~-1+time:group),
                                  p=list(formula=~-1+session:time:group)),
                     beta=list(Psi=rep(logit_from_real(0.8),ngroups),
-                              Epsilon=rep(logit_from_real(0.3),(simdata$nocc-1)*ngroups),
-                              Gamma=rep(logit_from_real(0.6),(simdata$nocc-1)*ngroups),
+                              Epsilon=rep(logit_from_real(0.3),(init.data$nocc-1)*ngroups),
+                              Gamma=rep(logit_from_real(0.6),(init.data$nocc-1)*ngroups),
                               p=rep(logit_from_real(0.4),nocc*ngroups)),
                     simfile="occupancyresults.bin")
 
@@ -69,9 +69,9 @@ mod=simmark(simdata,numsims=1,releases=1000,
 nocc=10
 ngroups=2
 
-simdata=create.data("Occupancy",nocc,ngroups)
+init.data=create.data("Occupancy",nocc,ngroups)
 
-mod=simmark(simdata,numsims=1,releases=matrix(c(rep(1000,ngroups)),ncol=ngroups),
+mod=simmark(init.data,numsims=1,releases=matrix(c(rep(1000,ngroups)),ncol=ngroups),
            model.parameters=list(p=list(formula=~-1+time:group,link="sin"),
            Psi=list(formula=~-1+group,link="sin")),
            real=list(p=c(rep(0.4,nocc),rep(0.2,nocc)),Psi=c(0.6,0.8)),

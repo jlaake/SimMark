@@ -13,21 +13,21 @@ Abundance Estimation Simulation Examples with Open Populations
 nocc=10
 ngroups=2
 #'
-simdata=create.data("Pradrec",nocc,ngroups)
-mod=simmark(simdata,releases=1000,numsims=1,
+init.data=create.data("Pradrec",nocc,ngroups)
+mod=simmark(init.data,releases=1000,numsims=1,
            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
                                  p=list(formula=~-1+time:group,link="sin"),
                                  f=list(formula=~-1+group,link="log")),
            real=list(Phi=rep(0.9,(nocc-1)*ngroups),p=rep(0.6,nocc*ngroups),f=rep(0.1,ngroups)),
            simfile="simresults.bin")
-mod=simmark(simdata,releases=1000,numsims=1,
+mod=simmark(init.data,releases=1000,numsims=1,
            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
                                  p=list(formula=~-1+group,link="sin"),
                                  f=list(formula=~-1+group,link="log")),
            real=list(Phi=rep(0.9,(nocc-1)*ngroups),p=rep(0.6,ngroups),f=rep(0.1,ngroups)),
            simfile="simresults.bin")
            
-mod=simmark(simdata,releases=1000,numsims=1,
+mod=simmark(init.data,releases=1000,numsims=1,
            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
                                  p=list(formula=~-1+group,link="sin"),
                                  f=list(formula=~-1+time:group,link="log")),
@@ -42,9 +42,9 @@ mod=simmark(simdata,releases=1000,numsims=1,
 nocc=10
 ngroups=2
 
-simdata=create.data("Pradlambda",nocc,ngroups)
+init.data=create.data("Pradlambda",nocc,ngroups)
 
-mod=simmark(simdata,releases=1000,numsims=1,
+mod=simmark(init.data,releases=1000,numsims=1,
            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
                                  p=list(formula=~-1+time:group,link="sin"),
                                  Lambda=list(formula=~-1+group)),
@@ -53,7 +53,7 @@ mod=simmark(simdata,releases=1000,numsims=1,
                      Lambda=rep(1.0,ngroups)),
            simfile="simresults.bin")
            
-mod=simmark(simdata,releases=1000,numsims=1,
+mod=simmark(init.data,releases=1000,numsims=1,
            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
                                  p=list(formula=~-1+group,link="sin"),
                                  Lambda=list(formula=~-1+group)),
@@ -62,7 +62,7 @@ mod=simmark(simdata,releases=1000,numsims=1,
                      Lambda=rep(1.0,ngroups)),
            simfile="simresults.bin")
            
-mod=simmark(simdata,releases=1000,numsims=1,
+mod=simmark(init.data,releases=1000,numsims=1,
            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
                                  p=list(formula=~-1+group,link="sin"),
                                  Lambda=list(formula=~-1+time:group,link="log")),
@@ -75,8 +75,8 @@ mod=simmark(simdata,releases=1000,numsims=1,
 # Pradsen  
 nocc=10
 ngroups=2
-simdata=create.data("Pradsen",nocc,ngroups)
-mod=simmark(simdata,releases=1000,numsims=1,
+init.data=create.data("Pradsen",nocc,ngroups)
+mod=simmark(init.data,releases=1000,numsims=1,
            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
                                  p=list(formula=~-1+time:group,link="sin"),
                                  Gamma=list(formula=~-1+group,link="sin")),
@@ -85,7 +85,7 @@ mod=simmark(simdata,releases=1000,numsims=1,
                      Gamma=rep(0.9,ngroups)),
            simfile="simresults.bin")
            
-mod=simmark(simdata,releases=1000,numsims=1,
+mod=simmark(init.data,releases=1000,numsims=1,
            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
                                  p=list(formula=~-1+group,link="sin"),
                                  Gamma=list(formula=~-1+group,link="sin")),
@@ -94,7 +94,7 @@ mod=simmark(simdata,releases=1000,numsims=1,
                      Gamma=rep(0.9,ngroups)),
            simfile="simresults.bin")
            
-mod=simmark(simdata,releases=1000,numsims=1,
+mod=simmark(init.data,releases=1000,numsims=1,
            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
                                  p=list(formula=~-1+group,link="sin"),
                                  Gamma=list(formula=~-1+time:group,link="sin")),
@@ -107,8 +107,8 @@ mod=simmark(simdata,releases=1000,numsims=1,
 
 nocc=10
 ngroups=2
-simdata=create.data("LinkBarker",nocc,ngroups)
-mod=simmark(simdata,releases=1000,numsims=1,
+init.data=create.data("LinkBarker",nocc,ngroups)
+mod=simmark(init.data,releases=1000,numsims=1,
            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
                                  p=list(formula=~-1+time:group,link="sin"),
                                  f=list(formula=~-1+group,link="log")),
@@ -117,14 +117,14 @@ mod=simmark(simdata,releases=1000,numsims=1,
                      f=rep(0.1,ngroups)),
            simfile="simresults.bin")
            
-mod=simmark(simdata,releases=1000,numsims=1,
+mod=simmark(init.data,releases=1000,numsims=1,
            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
                                  p=list(formula=~-1+group,link="sin"),
                                  f=list(formula=~-1+group,link="log")),
            real=list(Phi=rep(0.9,(nocc-1)*ngroups),p=rep(0.6,ngroups),f=rep(0.1,ngroups)),
            simfile="simresults.bin")
            
-mod=simmark(simdata,releases=1000,numsims=1,
+mod=simmark(init.data,releases=1000,numsims=1,
            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
                                  p=list(formula=~-1+group,link="sin"),
                                  f=list(formula=~-1+time:group,link="log")),

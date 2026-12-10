@@ -14,67 +14,64 @@ Robust Simulation Examples
 nocc=20
 ngroups=1
 time.intervals=c(0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0)
-simdata=create.data("Robust",nocc,ngroups,time.intervals=time.intervals)
-simdata=create.data("RDHuggins",nocc,ngroups,time.intervals=time.intervals)
+init.data=create.data("Robust",nocc,ngroups,time.intervals=time.intervals)
 releases=1000
-mod=simmark(simdata,releases=releases,numsims=1,
-           model.parameters=list(S=list(formula=~-1+time),
-                                 p=list(formula=~-1+session:time,share=TRUE),
-                                 GammaDoublePrime=list(formula=~-1+time,share=TRUE) ),
-           beta=list(S=c(rep(logit_from_real(0.9),(simdata$nocc-1)*ngroups)),
-                     p=c(rep(logit_from_real(0.6),nocc*ngroups)),
-                     GammaDoublePrime=c(rep(logit_from_real(0.2),(simdata$nocc-1)*ngroups))),
-           simfile="simresults.bin")
-
-mod=simmark(simdata,releases=releases,numsims=1,
-           model.parameters=list(S=list(formula=~-1+time),
-                                 p=list(formula=~-1+session:time,share=TRUE),
-                                 GammaDoublePrime=list(formula=~-1+time),
-                                 GammaPrime=list(formula=~-1+time) ),
-           beta=list(S=c(rep(logit_from_real(0.9),(simdata$nocc-1)*ngroups)),
-                     p=c(rep(logit_from_real(0.6),nocc*ngroups)),
-                     GammaDoublePrime=c(rep(logit_from_real(0.2),simdata$nocc-1)),
-                     GammaPrime=c(rep(logit_from_real(0.2),simdata$nocc-2))),
-           simfile="simresults.bin")
+mod=simmark(init.data,releases=releases,numsims=10,
+           model.parameters=list(
+             S=list(formula=~-1+time),
+             p=list(formula=~-1+time:session),
+             c=list(formula=~1),
+             GammaDoublePrime=list(formula=~-1+time),
+             GammaPrime=list(formula=~-1+time),
+             f0=list(formula=~-1+session) ),
+           beta=list(
+             S=c(rep(logit_from_real(0.9),init.data$nocc-1)),
+             p=c(rep(logit_from_real(0.6),nocc*ngroups)),
+             c=logit_from_real(0.6),
+             GammaDoublePrime=c(rep(logit_from_real(0.2),init.data$nocc-1)),
+             GammaPrime=c(rep(logit_from_real(0.2),init.data$nocc-2)),
+             f0=log(c(4,4,4,4)) ),
+           simfile="simresults.bin",invisible=TRUE,silent=TRUE)
 
            
 # RD Huggins
 nocc=20
 ngroups=1
 time.intervals=c(0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0)
-simdata=create.data("RDHuggins",nocc,ngroups,time.intervals=time.intervals)
+init.data=create.data("RDHuggins",nocc,ngroups,time.intervals=time.intervals)
 releases=1000
-mod=simmark(simdata,releases=releases,numsims=1,
+mod=simmark(init.data,releases=releases,numsims=1,
            model.parameters=list(S=list(formula=~-1+time),
                                  p=list(formula=~-1+session:time,share=TRUE),
                                  GammaDoublePrime=list(formula=~-1+time,share=TRUE) ),
-           beta=list(S=c(rep(logit_from_real(0.9),(simdata$nocc-1)*ngroups)),
+           beta=list(S=c(rep(logit_from_real(0.9),(init.data$nocc-1)*ngroups)),
                      p=c(rep(logit_from_real(0.6),nocc*ngroups)),
-                     GammaDoublePrime=c(rep(logit_from_real(0.2),(simdata$nocc-1)*ngroups))),
+                     GammaDoublePrime=c(rep(logit_from_real(0.2),(init.data$nocc-1)*ngroups))),
            simfile="simresults.bin")
 
-mod=simmark(simdata,releases=releases,numsims=1,
+mod=simmark(init.data,releases=releases,numsims=1,
            model.parameters=list(S=list(formula=~-1+time),
                                  p=list(formula=~-1+session:time,share=TRUE),
                                  GammaDoublePrime=list(formula=~-1+time),
                                  GammaPrime=list(formula=~-1+time) ),
-           beta=list(S=c(rep(logit_from_real(0.9),(simdata$nocc-1)*ngroups)),
+           beta=list(S=c(rep(logit_from_real(0.9),(init.data$nocc-1)*ngroups)),
                      p=c(rep(logit_from_real(0.6),nocc*ngroups)),
-                     GammaDoublePrime=c(rep(logit_from_real(0.2),simdata$nocc-1)),
-                     GammaPrime=c(rep(logit_from_real(0.2),simdata$nocc-2))),
+                     GammaDoublePrime=c(rep(logit_from_real(0.2),init.data$nocc-1)),
+                     GammaPrime=c(rep(logit_from_real(0.2),init.data$nocc-2))),
            simfile="simresults.bin")
 
 # parmvals with real list -- will fail because of p session:time and sharing with c 
 #                           because duplicate rows in design matrix
 \dontrun{
-mod=simmark(simdata,releases=releases,numsims=1,
+mod=simmark(init.data,releases=releases,numsims=1,
            model.parameters=list(S=list(formula=~-1+time),
                                  p=list(formula=~-1+session:time,share=TRUE),
                                  GammaDoublePrime=list(formula=~-1+time),
                                  GammaPrime=list(formula=~-1+time) ),
-                                 real=list(S=c(rep(0.9,simdata$nocc-1)),p=c(rep(0.6,nocc*ngroups)),
-                                 GammaDoublePrime=c(rep(0.2,simdata$nocc-1)),
-                                 GammaPrime=c(rep(0.2,simdata$nocc-2))),
+                                 real=list(S=c(rep(0.9,init.data$nocc-1)),
+                                 p=c(rep(0.6,nocc*ngroups)),
+                                 GammaDoublePrime=c(rep(0.2,init.data$nocc-1)),
+                                 GammaPrime=c(rep(0.2,init.data$nocc-2))),
            simfile="simresults.bin")
 }
 

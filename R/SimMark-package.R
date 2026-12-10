@@ -169,7 +169,7 @@ NULL
 #'              invisible=TRUE,silent=TRUE)
 #'simdata=readSimData("data.inp",group.df=data.frame(group=1:ngroups))
 #'# Now analyze with Phi(.)p(.)
-#'reals=list(length(10))
+#'reals=vector("list",10)
 #'dm.formulas=list(Phi=list(formula=~1),p=list(formula=~1)) 
 #'for(i in 1:nreps)
 #'{
@@ -208,7 +208,8 @@ NULL
 #'  data=simdata[[i]]
 #'  cjsdata=data
 #'  cjsdata$ch=sapply(strsplit(data$ch,""),function(x) paste(x[seq(1,2*nocc-1,2)],collapse=""))
-#'  ldmod=mark(data,model="Burnham",model.parameters=list(F=list(fixed=1)),delete=TRUE,invisible=TRUE,silent=TRUE)
+#'  ldmod=mark(data,model="Burnham",model.parameters=list(F=list(fixed=1)),delete=TRUE,
+#'                invisible=TRUE,silent=TRUE)
 #'  cjsmod=mark(cjsdata,model="CJS",delete=TRUE,invisible=TRUE,silent=TRUE)
 #'  survival[i,]=c(unlist(ldmod$results$real[1,1:2]),unlist(cjsmod$results$real[1,1:2]))
 #'}
@@ -309,25 +310,22 @@ NULL
 #'time.intervals=c(0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0)
 #'init.data=create.data("Robust",nocc,ngroups,time.intervals=time.intervals)
 #'releases=1000
-#'mod=simmark(init.data,releases=releases,numsims=1,
-#'            model.parameters=list(S=list(formula=~-1+time),
-#'                                  p=list(formula=~-1+session:time,share=TRUE),
-#'                                  GammaDoublePrime=list(formula=~-1+time,share=TRUE) ),
-#'            beta=list(S=c(rep(logit_from_real(0.9),(init.data$nocc-1)*ngroups)),
-#'                      p=c(rep(logit_from_real(0.6),nocc*ngroups)),
-#'                      GammaDoublePrime=c(rep(logit_from_real(0.2),(init.data$nocc-1)*ngroups))),
-#'            simfile="simresults.bin")
-#'
-#'mod=simmark(init.data,releases=releases,numsims=1,
-#'            model.parameters=list(S=list(formula=~-1+time),
-#'                                  p=list(formula=~-1+session:time,share=TRUE),
-#'                                  GammaDoublePrime=list(formula=~-1+time),
-#'                                  GammaPrime=list(formula=~-1+time) ),
-#'            beta=list(S=c(rep(logit_from_real(0.9),(init.data$nocc-1)*ngroups)),
-#'                      p=c(rep(logit_from_real(0.6),nocc*ngroups)),
-#'                      GammaDoublePrime=c(rep(logit_from_real(0.2),init.data$nocc-1)),
-#'                      GammaPrime=c(rep(logit_from_real(0.2),init.data$nocc-2))),
-#'            simfile="simresults.bin")
+#'mod=simmark(init.data,releases=releases,numsims=10,
+#'            model.parameters=list(
+#'              S=list(formula=~-1+time),
+#'              p=list(formula=~-1+time:session),
+#'              c=list(formula=~1),
+#'              GammaDoublePrime=list(formula=~-1+time),
+#'              GammaPrime=list(formula=~-1+time),
+#'              f0=list(formula=~-1+session) ),
+#'            beta=list(
+#'              S=c(rep(logit_from_real(0.9),init.data$nocc-1)),
+#'              p=c(rep(logit_from_real(0.6),nocc*ngroups)),
+#'              c=logit_from_real(0.6),
+#'              GammaDoublePrime=c(rep(logit_from_real(0.2),init.data$nocc-1)),
+#'              GammaPrime=c(rep(logit_from_real(0.2),init.data$nocc-2)),
+#'              f0=log(c(4,4,4,4)) ),
+#'            simfile="simresults.bin",invisible=TRUE,silent=TRUE)
 #' 
 #'            
 #'# RD Huggins
@@ -364,7 +362,8 @@ NULL
 #'                                  p=list(formula=~-1+session:time,share=TRUE),
 #'                                  GammaDoublePrime=list(formula=~-1+time),
 #'                                  GammaPrime=list(formula=~-1+time) ),
-#'                                  real=list(S=c(rep(0.9,init.data$nocc-1)),p=c(rep(0.6,nocc*ngroups)),
+#'                                  real=list(S=c(rep(0.9,init.data$nocc-1)),
+#'                                  p=c(rep(0.6,nocc*ngroups)),
 #'                                  GammaDoublePrime=c(rep(0.2,init.data$nocc-1)),
 #'                                  GammaPrime=c(rep(0.2,init.data$nocc-2))),
 #'            simfile="simresults.bin")

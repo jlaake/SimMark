@@ -13,16 +13,16 @@ Multistate Simulation Examples
 nocc=5
 ngroups=1
 nstates=3
-# create dummy data
-simdata=create.data("Multistrata",nocc,ngroups,nstates)
+# create initial data
+init.data=create.data("Multistrata",nocc,ngroups,nstates)
 # use make.design.data to specify constant PIM for Psi
-ddl=make.design.data(simdata,parameters=list(Psi=list(pim.type="constant")))
+ddl=make.design.data(init.data,parameters=list(Psi=list(pim.type="constant")))
 # for MS model, releases are a 3-way array with dimensions nocc-1,nstates,ngroups
 releases=array(c(1000,0,0,0),dim=c(nocc-1,nstates,ngroups))
 dm.formulas=list(S=list(formula=~-1+stratum),p=list(formula=~-1+stratum),
                 Psi=list(formula=~-1+stratum:tostratum))
 beta.values=list(S=rep(.84,nstates),p=rep(0,nstates),Psi=rep(-2,nstates*(nstates-1)))
-mod=simmark(simdata,model.parameters=dm.formulas,releases=releases,numsims=1,
+mod=simmark(init.data,model.parameters=dm.formulas,releases=releases,numsims=1,
             beta=beta.values,param.link="logit",simfile="simresults.bin")
 #show betas used for simulation
 mod$beta.values
@@ -35,15 +35,15 @@ mod$simresults
 nocc=5
 ngroups=2
 nstates=5
-#create dummy data
-simdata=create.data("Multistrata",nocc,ngroups,nstates)
-ddl=make.design.data(simdata,parameters = list(Psi=list(pim.type="constant")))
+#create initial data
+init.data=create.data("Multistrata",nocc,ngroups,nstates)
+ddl=make.design.data(init.data,parameters = list(Psi=list(pim.type="constant")))
 # for MS model, releases are a 3-way array with dimensions nocc-1,nstates,ngroups
 releases=array(rep(c(1000,0,0,0),ngroups),dim=c(nocc-1,nstates,ngroups))
 dm.formulas=list(S=list(formula=~-1+stratum),p=list(formula=~-1+stratum),
                    Psi=list(formula=~-1+group:stratum:tostratum))
 beta.values=list(S=rep(0.8473,nstates),p=rep(0,nstates),Psi=rep(-2,ngroups*nstates*(nstates-1)))
-mod=simmark(simdata,ddl,model.parameters=dm.formulas,
+mod=simmark(init.data,ddl,model.parameters=dm.formulas,
    releases=releases,numsims=1,beta=beta.values,simfile="simresults.bin")
 mod$beta.values
 mod$simresults
@@ -55,14 +55,14 @@ mod$simresults
 nocc=5
 ngroups=2
 nstates=5
-#create dummy data
-simdata=create.data("Multistrata",nocc,ngroups,nstates)
+#create initial data
+init.data=create.data("Multistrata",nocc,ngroups,nstates)
 # for MS model, releases are a 3-way array with dimensions nocc-1,nstates,ngroups
 releases=array(rep(c(1000,1000,1000,1000),ngroups),dim=c(nocc-1,nstates,ngroups))
 dm.formulas=list(S=list(formula=~-1+stratum),p=list(formula=~-1+stratum),
                Psi=list(formula=~-1+stratum:tostratum,link="logit"))
 beta.values=list(S=rep(0.8473,nstates),p=rep(0,nstates),Psi=rep(-2,nstates*(nstates-1)))
-mod=simmark(simdata,model.parameters=dm.formulas,
+mod=simmark(init.data,model.parameters=dm.formulas,
    releases=releases,numsims=1,beta=beta.values,simfile="simresults.bin")
 mod$beta.values
 mod$simresults

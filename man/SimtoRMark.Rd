@@ -12,7 +12,7 @@ Simulation Examples Using RMark
 nocc=4
 ngroups=3
 nreps=10
-simdata=create.data("CJS",nocc,ngroups)
+init.data=create.data("CJS",nocc,ngroups)
 # design matrix formulas Phi(.)p(t)
 dm.formulas=list(Phi=list(formula=~1),p=list(formula=~-1+time)) 
 beta.values=list(Phi=1,p=c(-.3,0,1)) # parameters in list can be in any order
@@ -20,12 +20,12 @@ beta.values=list(Phi=1,p=c(-.3,0,1)) # parameters in list can be in any order
 # for CJS releases are a matrix with dimensions nocc-1 and ngroups
 release.values=matrix(c(rep(500,nocc-1),rep(200,nocc-1),rep(400,nocc-1)),ncol=ngroups) 
 # generate simulation data 
-mod=simmark(simdata,model.parameters=dm.formulas,releases=release.values,numsims=nreps,
+mod=simmark(init.data,model.parameters=dm.formulas,releases=release.values,numsims=nreps,
              beta=beta.values,simdata="data.inp", options=c("nodetail"),
              invisible=TRUE,silent=TRUE)
 simdata=readSimData("data.inp",group.df=data.frame(group=1:ngroups))
 # Now analyze with Phi(.)p(.)
-reals=list(length(10))
+reals=vector("list",10)
 dm.formulas=list(Phi=list(formula=~1),p=list(formula=~1)) 
 for(i in 1:nreps)
 {
@@ -44,13 +44,13 @@ reps=10
 nocc=10
 ngroups=1
 S=0.8
-p=.5
-r=.2
-# Create dummy data for the Burnham model
-simdata=create.data("Burnham",nocc=nocc,ngroups=ngroups)
+p=.2
+r=.4
+# Create initial data for the Burnham model
+init.data=create.data("Burnham",nocc=nocc,ngroups=ngroups)
 # Create 10 reps simulation data from Burnham model and store in data.inp.
 # This example uses default formula for S,p,r of ~1 which is the constant model and F fixed to 1
-mod=simmark(simdata,model.parameters=list(F=list(fixed=1)),
+mod=simmark(init.data,model.parameters=list(F=list(fixed=1)),
            releases=1000,beta=list(S=logit_from_real(S),
                                    p=logit_from_real(p),r=logit_from_real(r)),
            numsims=reps,simdata="data.inp",invisible=TRUE,silent=TRUE)
@@ -63,8 +63,9 @@ for(i in 1:reps)
 {
  data=simdata[[i]]
  cjsdata=data
- cjsdata$ch=sapply(strsplit(data$ch,""),function(x) paste(x[seq(1,nocc-1,2)],collapse=""))
- ldmod=mark(data,model="Burnham",model.parameters=list(F=list(fixed=1)),delete=TRUE,invisible=TRUE,silent=TRUE)
+ cjsdata$ch=sapply(strsplit(data$ch,""),function(x) paste(x[seq(1,2*nocc-1,2)],collapse=""))
+ ldmod=mark(data,model="Burnham",model.parameters=list(F=list(fixed=1)),delete=TRUE,
+               invisible=TRUE,silent=TRUE)
  cjsmod=mark(cjsdata,model="CJS",delete=TRUE,invisible=TRUE,silent=TRUE)
  survival[i,]=c(unlist(ldmod$results$real[1,1:2]),unlist(cjsmod$results$real[1,1:2]))
 }

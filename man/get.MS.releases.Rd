@@ -8,6 +8,8 @@ get.MS.releases(dp, LD)
 }
 \arguments{
 \item{dp}{processed data list from fitted mark model}
+
+\item{LD}{if TRUE has a live-dead format}
 }
 \value{
 array of release numbers per occasion, state, group

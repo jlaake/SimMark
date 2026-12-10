@@ -12,23 +12,23 @@ Abundance Estimation Simulation Examples with Closed Populations
 nocc=5
 ngroups=2
 
-#create dummy data
-simdata=create.data("Closed",nocc,ngroups)
+#create initial data
+init.data=create.data("Closed",nocc,ngroups)
 releases=1000
 
-mod=simmark(simdata,releases=releases,numsims=1,
+mod=simmark(init.data,releases=releases,numsims=1,
             model.parameters=list(p=list(formula=~-1+time,link="sin",share=TRUE),
                                   f0=list(formula=~-1+group)),
             real=list(p=rep(0.4,nocc),f0=rep(3,ngroups)),
             simfile="simresults.bin")
             
-mod=simmark(simdata,releases=releases,numsims=1,
+mod=simmark(init.data,releases=releases,numsims=1,
            model.parameters=list(p=list(formula=~-1+time:group,link="sin",share=TRUE),
                                 f0=list(formula=~-1+group)),
            real=list(p=rep(0.4,nocc*ngroups),f0=rep(3,ngroups)),
            simfile="simresults.bin")
            
-mod=simmark(simdata,releases=releases,numsims=1,beta=list(p=0,c=0,f0=3),
+mod=simmark(init.data,releases=releases,numsims=1,beta=list(p=0,c=0,f0=3),
                    simfile="simresults.bin")
                    
                    
@@ -38,36 +38,36 @@ nocc=10
 ngroups=2
 releases=1000
 
-#create dummy data
-simdata=create.data("Huggins",nocc,ngroups)
+#create initial data
+init.data=create.data("Huggins",nocc,ngroups)
 
 # p(g*t)
-mod=simmark(simdata,releases=releases,numsims=1,
+mod=simmark(init.data,releases=releases,numsims=1,
            model.parameters=list(p=list(formula=~-1+time:group,link="sin",share=TRUE)),
            beta=list(p=rep(asin(0.3*2-1),nocc*ngroups)),
            simfile="simresults.bin")
            
 # p(t)
-mod=simmark(simdata,releases=releases,numsims=1,
+mod=simmark(init.data,releases=releases,numsims=1,
            model.parameters=list(p=list(formula=~-1+time,link="sin",share=TRUE)),
            beta=list(p=rep(asin(0.3*2-1),nocc)),
            simfile="simresults.bin")
            
 # p(g)
-mod=simmark(simdata,releases=releases,numsims=1,
+mod=simmark(init.data,releases=releases,numsims=1,
            model.parameters=list(p=list(formula=~-1+group,link="sin",share=TRUE)),
            beta=list(p=rep(asin(0.3*2-1),ngroups)),
            simfile="simresults.bin")
            
            
 # p(.)
-mod=simmark(simdata,releases=releases,numsims=1,
+mod=simmark(init.data,releases=releases,numsims=1,
            model.parameters=list(p=list(formula=~1,link="sin",share=TRUE)),
            beta=list(p=asin(0.3*2-1)),
            simfile="simresults.bin")
            
 # p(p,c,g)
-mod=simmark(simdata,releases=releases,numsims=1,
+mod=simmark(init.data,releases=releases,numsims=1,
            model.parameters=list(p=list(formula=~-1+group,link="sin"),
                                  c=list(formula=~-1+group,link="sin")),
            beta=list(p=rep(asin(0.3*2-1),ngroups),c=rep(-1,ngroups)),
@@ -78,19 +78,19 @@ mod=simmark(simdata,releases=releases,numsims=1,
 
 nocc=10
 ngroups=2
-#create dummy data
-simdata=create.data("HugHet",nocc,ngroups,mixtures=2)
+#create initial data
+init.data=create.data("HugHet",nocc,ngroups,mixtures=2)
 releases=1000
 
 # pi(g) p(g*mix)
-mod=simmark(simdata,releases=releases,numsims=1,
+mod=simmark(init.data,releases=releases,numsims=1,
            model.parameters=list(pi=list(formula=~-1+group),
                                  p=list(formula=~-1+mixture:group,link="sin")),
            beta=list(pi=rep(logit_from_real(0.4),ngroups),
                      p=rep(c(asin(0.3*2-1),asin(0.7*2-1)),ngroups)),
            simfile="simresults.bin")
            
-mod=simmark(simdata,releases=releases,numsims=1,
+mod=simmark(init.data,releases=releases,numsims=1,
            model.parameters=list(pi=list(formula=~-1+group),
                                  p=list(formula=~-1+mixture:group,link="sin")),
            beta=list(pi=c(logit_from_real(0.4),logit_from_real(0.3)),
@@ -102,14 +102,14 @@ mod=simmark(simdata,releases=releases,numsims=1,
 nocc=10
 ngroups=1
 
-#create dummy data
-simdata=create.data("HugFullHet",nocc,ngroups,mixtures=2)
+#create initial data
+init.data=create.data("HugFullHet",nocc,ngroups,mixtures=2)
 
 releases=1000
 
 # pi(g) p(g*mix)
 
-mod=simmark(simdata,releases=releases,numsims=1,
+mod=simmark(init.data,releases=releases,numsims=1,
            model.parameters=list(pi=list(formula=~1),
                                  p=list(formula=~mixture+time,share=TRUE)),
            beta=list(pi=logit_from_real(0.6),
@@ -120,10 +120,10 @@ mod=simmark(simdata,releases=releases,numsims=1,
 # HugFullHet
 nocc=10
 ngroups=2
-simdata=create.data("HugFullHet",nocc,ngroups,mixtures=2)
+init.data=create.data("HugFullHet",nocc,ngroups,mixtures=2)
 releases=1000
 
-mod=simmark(simdata,releases=releases,numsims=1,
+mod=simmark(init.data,releases=releases,numsims=1,
            model.parameters=list(pi=list(formula=~-1+group),
                                  p=list(formula=~-1+time:group+mixture:group,share=TRUE)),
            beta=list(pi=rep(logit_from_real(0.4),ngroups),
@@ -138,13 +138,13 @@ mod=simmark(simdata,releases=releases,numsims=1,
 nocc=10
 ngroups=2
 
-#create dummy data
-simdata=create.data("HugginsRE",nocc,ngroups)
+#create initial data
+init.data=create.data("HugginsRE",nocc,ngroups)
 
 releases=1000
 
 # sigma(g) p(g*t)
-mod=simmark(simdata,releases=releases,numsims=1,
+mod=simmark(init.data,releases=releases,numsims=1,
            model.parameters=list(sigmap=list(formula=~-1+group),
                                  p=list(formula=~-1+time:group,link="sin",share=TRUE)),
            beta=list(sigmap=log(c(0.5,1)),p=rep(asin(0.3*2-1),nocc*ngroups)),

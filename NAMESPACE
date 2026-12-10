@@ -29,7 +29,8 @@ importFrom(stats,
   glm,
   median,
   model.matrix,
-  terms
+  terms,
+  var
 )
 importFrom(utils,
   read.delim,

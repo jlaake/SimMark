@@ -11,7 +11,7 @@ CJS Simulation Examples
 # CJS 4 occasions, 3 groups, Phi(.)p(.) model; specify beta values for simulation
 nocc=4
 ngroups=3
-simdata=create.data("CJS",nocc,ngroups)
+init.data=create.data("CJS",nocc,ngroups)
 # design matrix formulas Phi(.)p(.)
 dm.formulas=list(Phi=list(formula=~1),p=list(formula=~1)) 
 beta.values=list(Phi=1,p=-.3) # parameters in list can be in any order
@@ -19,7 +19,7 @@ beta.values=list(Phi=1,p=-.3) # parameters in list can be in any order
 # for CJS releases are a matrix with dimensions nocc-1 and ngroups
 release.values=matrix(c(rep(500,nocc-1),rep(200,nocc-1),rep(400,nocc-1)),ncol=ngroups) 
 # run simulations
-mod=simmark(simdata,model.parameters=dm.formulas,releases=release.values,numsims=1,
+mod=simmark(init.data,model.parameters=dm.formulas,releases=release.values,numsims=1,
    beta=beta.values,simfile="simresults.bin")
 # show beta.values used to simulate data
 mod$beta.values
@@ -29,7 +29,7 @@ mod$simresults
 # CJS 6 occasions, 1 group, Phi(.)p(time) model; specify real values
 nocc=6
 ngroups=1
-simdata=create.data("CJS",nocc,ngroups)
+init.data=create.data("CJS",nocc,ngroups)
 # design matrix formulas Phi(.)p(time); -1+time makes each beta time separate for identity matrix
 dm.formulas=list(Phi=list(formula=~1),p=list(formula=~-1+time))  
 real.values=list(Phi=.7,p=c(0.1,0.3,0.4,0.05,0.7)) # parameters in list can be in any order
@@ -38,7 +38,7 @@ real.values=list(Phi=.7,p=c(0.1,0.3,0.4,0.05,0.7)) # parameters in list can be i
 # for CJS releases are a matrix with dimensions nocc-1 and ngroups
 release.values=matrix(c(rep(500,nocc-1)),ncol=ngroups) # release values for 1 group
 # run simulations
-mod=simmark(simdata,model.parameters=dm.formulas,releases=release.values,numsims=1,
+mod=simmark(init.data,model.parameters=dm.formulas,releases=release.values,numsims=1,
    real=real.values,simfile="simresults.bin")
 # show real values used for simulation
 mod$real.values
@@ -64,16 +64,16 @@ mod=mark(dipper,model="CJSRandom",
 nocc=10
 ngroups=2
 
-simdata=create.data("CJSRandom",nocc,ngroups)
+init.data=create.data("CJSRandom",nocc,ngroups)
 
-ddl=make.design.data(simdata)
+ddl=make.design.data(init.data)
 
 ddl$sigmaphi
 ddl$sigmap
 ddl$sigmaphi$fix=0.0
 ddl$sigmaphi
 
-mod=simmark(simdata,ddl=ddl,numsims=1,   
+mod=simmark(init.data,ddl=ddl,numsims=1,   
            releases=matrix(c(rep(1000,ngroups)),ncol=ngroups),                
            model.parameters=list(sigmaphi=list(formula=~1),
            Phi=list(formula=~-1+time:group,link="sin"),   

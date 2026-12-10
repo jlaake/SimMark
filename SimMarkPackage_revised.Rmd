@@ -1,7 +1,7 @@
 ---
 title: "SimMark: A package for simulation with MARK"
 author: "J. Laake and G. White"
-date: "2026-12-08"
+date: "2026-12-09"
 output: pdf_document
 ---
 
@@ -17,7 +17,7 @@ Program MARK for Windows, developed by Gary White, consists of a graphical user 
 
 RMark is an R interface to MARK's estimation procedure (`proc estimate`), and SimMark is an interface to its simulation procedure (`proc simulate`). SimMark will eventually be merged into RMark, but for now they are separate packages. Both work the same way: they write an input file (`.inp`) for MARK, MARK writes an output file (`.out`) and other files, and the relevant results are read back into the R workspace. To use the simulation capability, you need R, the RMark and SimMark packages, and a version of the MARK Fortran code (e.g., `mark64.exe`) compiled for your operating system. SimMark depends on RMark, so `library(SimMark)` also loads RMark.
 
-If you already use RMark, SimMark will be easy to learn, because its functions and capabilities are nearly identical. If you are new to RMark, `library(SimMark)` displays links to the RMark documentation, and both packages include help files with examples. Almost anything you can do in RMark you can also do in SimMark. The one major exception is individual covariates: the simulation cannot handle them unless you discretize each one into a group factor variable.
+If you already use RMark, SimMark will be easy to learn, because its functions and capabilities are nearly identical. If you are new to RMark, `library(SimMark)` displays links to the RMark documentation, and both packages include help files with examples. Almost anything you can do in RMark you can also do in SimMark. The one major exception is individual covariates: the simulation cannot handle them unless you discretize each one into a group factor variable as shown later.
 
 The main function in RMark is `mark`, and its counterpart in SimMark is `simmark`. The two functions differ mainly in the arguments that supply the extra values needed for simulation rather than estimation.
 
@@ -322,7 +322,7 @@ releases=array(c(1000,rep(0,3),500,rep(0,3),700,rep(0,3),400,rep(0,3),100,
 releases
 ```
 
-The `marked` argument is needed for mark-resight models and is similar to `releases`, but it must be an array or a matrix; it cannot be a constant. There are currently no multistate mark-resight models, so in array form the number of strata (states) is fixed at 1, and the 3 dimensions are (occasions, 1, groups), where occasions are the number of sessions; for example, `marked=array(c(100,40,20),dim=c(nocc,1,ngroups))`. As a matrix, its dimensions are `nocc` by `ngroups`. `releases` and `marked` must have the same structure and dimensions, and each value of `marked` must be less than the corresponding value of `releases`.
+The `marked` argument is needed for mark-resight models and is similar to `releases`, but it must be an array or a matrix; it cannot be a constant. There are currently no multistate mark-resight models, so in array form the number of strata (states) is fixed at 1, and the 3 dimensions are (occasions, 1, groups), where occasions are the number of sessions; for example, `marked=array(c(100,40,20),dim=c(nocc,1,ngroups))`. As a matrix, its dimensions are `nocc` by `ngroups`. `releases` and `marked` must have the same structure and dimensions, and each value of `marked` must be less than or equal to the corresponding value of `releases`.
 
 
 ### Simulation control arguments
@@ -432,7 +432,7 @@ print(survival)
 ```
 
 ### Simulating data with "continuous covariates"
-Continuous numeric covariates can be added to the design data to be an explanatory variable for the model in SimMark in the same manner they are used in RMark. We show an example in which precipitation is added to the design data for capture probability with a CJS model with 5 occasions and 2 group. We start with creating some initial data and create the design data list with the default design data values.
+Continuous numeric covariates can be added to the design data to be an explanatory variable for the model in SimMark in the same manner they are used in RMark. We show an example in which precipitation is added to the design data for capture probability with a CJS model with 5 occasions and 2 groups. We start with creating some initial data and create the design data list with the default design data values.
 ```{r covariate cjs 1}
 nocc=5
 ngroups=2
@@ -444,59 +444,96 @@ We show the new dataframe for the design data for p. Note that time is shifted t
 ```{r covariate cjs 2}
 precip.data=data.frame(time=2:5,precip=c(0,10,2,30))
 ddl$p=merge_design.covariates(ddl$p,precip.data,bygroup=FALSE,bytime=TRUE)
-ddl$p[1:6,]
+ddl$p[1:6,c("group","time","precip")]
 ```
 Finally, we simulate data using a constant survival and p varying by group and precip and display the summary of the beta and real value estimates. The beta for precip is -0.1 which when multiplied with precip will modify the beta for p from 0 to -3.
 ```{r covariate cjs 3}
-model.parameters=list(Phi=list(formula=~1),p=list(formula=~-1+group+precip))
-mod=simmark(init.data,ddl,model.parameters=model.parameters,releases=300,
+dm.formulas=list(Phi=list(formula=~1),p=list(formula=~-1+group+precip))
+mod=simmark(init.data,ddl,model.parameters=dm.formulas,releases=300,
             beta=list(Phi=logit_from_real(0.9),p=c(logit_from_real(c(.6,.4)),-0.1)),
             numsims=10,silent=TRUE)
  mod$beta.summary
  mod$real.summary
 ```
 
+As mentioned earlier there is no direct way of handling continuous individual (animal-specific) covariates in the MARK simulation. However, it is possible to approximate that by binning the values of an individual covariate and using the bins as groups (factor variables) but then assigning a mean of the numeric values to the "bin" group in the design data. We will demonstrate using the CJS model and use a mass at initial release to model the survival in the first interval after capture. We will create some initial data with 11 occasions and 10 groups. 
+```{r ind covariate 1}
+nocc=11
+ngroups=10
+init.data=create.data("CJS",nocc,ngroups)
+```
+We will use a normal distribution with a mean of 10 and standard deviation of 2 and create 10 bins to contain 98% of the distribution with each bin containing 0.098 of the distribution. We compute mid points of each bin and will use it as the numeric covariate value for mass:
+```{r ind covariate 2}
+bincutpoints= qnorm(seq(.01,.99,.098),mean=10,sd=2)
+bincutpoints
+midpts=bincutpoints[1:10]+diff(bincutpoints)/2
+midpts
+```
+We create the design data and then merge into the Phi design data the midpts as a mass variable after centering to 0.
+```{r ind covariate 3}
+ddl=make.design.data(init.data)
+mass=midpts-mean(midpts[5:6])
+massdf=data.frame(group=1:10,mass=mass)
+
+# merge mass into design data for Phi by group
+ddl$Phi=merge_design.covariates(ddl$Phi,massdf,bygroup=TRUE,bytime=FALSE)
+# show first value in each group
+ddl$Phi[seq(1,550,55),c("time","group","mass")]
+```
+Release 20 animals in each group at each of 10 occasions (nocc=11). 
+```{r ind covariate 4}
+release.values=array(rep(20,nocc-1),dim=c(nocc-1,1,ngroups))
+```
+Conduct a simulation with numsims=25 replicates using a constant capture probability and constant survival except that survival in interval after first release depends on mass with an increase in survival as mass increases. In the design data for Phi we define a variable first which is 0 except that it is 1 when age=0 which is the first release. The formula for survival is ~1+first:mass which implies the constant survival for intervals after release is the same as the survival for the interval after first release for animals at the mean mass.
+```{r ind covariate 5}
+# Here age is 0 at first release so we can define a 0/1 variable to define the first interval survival
+ddl$Phi$first=ifelse(ddl$Phi$age==0,1,0)
+dm.formulas=list(Phi=list(formula=~1+first:mass),p=list(formula=~1))
+beta.values=list(p=logit_from_real(0.3),Phi=c(logit_from_real(0.7),0.1))
+mod=simmark(init.data,ddl,model.parameters=dm.formulas,beta=beta.values,releases=release.values,
+            numsims=25,silent=TRUE)
+```
+
+The summary of the results for the beta parameters are straightforward but some explanation is needed for the real Phi values. There could potentially be 550 real parameters for survival if they were all different which would mean 550 rows in the design matrix just for Phi. To reduce the design matrix the number of real parameters is simplified to the unique values. In this case, the unique values are the first interval survivals (time 1,t1) for each group (mass bin) and the constant survival for the remaining occasions (time > 1,t2).
+```{r ind covariate 6}
+mod$beta.summary
+mod$real.summary
+```
 ## Over-Dispersion Estimation
-The simulation capability has also made it possible to compute the median $\hat{c}$ estimate of over-dispersion for some of the models in MARK on operating systems other than Windows. 34 models
+The simulation capability has also made it possible to compute the median $\hat{c}$ estimate of over-dispersion for some of the models in MARK on operating systems other than Windows. The help file ?MARKmodels in RMark lists all of the MARK models supported by RMark. An asterisk implies that simulation is not supported for the model and FC means that the output contains a Fletcher  $\hat{c}$  value and MC means that median  $\hat{c}$  can be computed for the model which is described here.
 
-MarkNumber/model
-1	CJS
-2	Recovery
-3	Burnham
-4	Known
-5	Closed
-8	Barker
-9	Multistrata
-10	Brownie
-12	Huggins
-21	MSLiveDead
-22	HetClosed
-23	FullHet
-25	HugHet
-26	HugFullHet
-27	Occupancy
-31	LinkBarker
-107	OccupHet
-111	OccupRNPoisson
-112	OccupRNNegBin
-117	OccupRPoisson
-118	OccupRNegBin
-123	MultScalOcc
-130	CJSMixture
-134	LinkBarkMix
-135	CJSRandom
-136	LinkBarkRan
-137	2SpecConOccup
-138	BurnhamLDRE
-139	PMDead
-144	OccRelClos
-145	HugginsRE
-151	OccupancyRE
-156	OccupancyFP
-176	MSBarker
+The median  $\hat{c}$  and associated statistics are computed by the function median_chat. Help("median_chat") will provide a list of the arguments, a description of the returned value and an example.  
 
+The median $\hat{c}$ process simulates `nsample` replicates at each of `npts+2` true $\hat{c}$ values within the range `lower` and `upper` and including the lower and upper values (+2). For each simulation replicate, a value of y=1 is assigned if observed deviance is less than the simulated deviance and 0 otherwise. For the default of `npts=10` and `nsample=10` values, 120 simulations are conducted. A logistic regression is computed for the binomial observations as a function of the true $\hat{c}$ values in the simulated data. The median $\hat{c}$ value is estimated as `-a/b` where `a` is the intercept and `b` is the slope. 
 
-```{r cleanup echo=FALSE}
+We will describe that example here which uses the dipper data. First we retrieve the dipper data and process it for the CJS model using sex for groups.
+```{r mc dipper 1}
+data(dipper)
+dp=process.data(dipper,model="CJS",groups="sex")
+```
+Next we fit a model with time dependent capture probability and constant Phi (the default formula) and call the median_chat function expecting  $\hat{c}$ to be between `lower=1` and `upper=2`.We set sample=TRUE, plot=TRUE and show=TRUE which are all the default values. If sample is TRUE, an initial estimate of $\hat{c}$ is constructed and if the coefficient of variation (cv) is less than the target cv which defaults to 0.05 it uses the initial estimate. If it exceeds the target cv then it will add points near the initial estimate and drops extreme values. The progress of the computation is shown if `show=TRUE` and with `plot=TRUE`, the fit of the logistic regression with the median  $\hat{c}$ marked with an x and a horizontal line showing the 95% confidence intervals. 
+```{r mc dipper 2}
+model=mark(dp,model.parameters=list(p=list(formula=~time)),delete=TRUE,invisible=TRUE,silent=TRUE)
+# we set seed to get repeatable results for document since simulations vary
+chat_results1=median_chat(model,lower=1,upper=2,sample=TRUE,plot=TRUE,show=TRUE,seed=2315)
+```
+
+In the above example, the initial estimate provided a cv less than the `target.cv` < 0.05 so it did not sample further. In the next example we simulate data with the parameters and releases from the dipper data, simulate a data set with `chat=2`, fit a model and then compute the median $\hat{c}$ with a target cv to 0.01, to force it to demonstrate how it adds simulation points around the initial estimate (`adjustment`) and drops points at the extremes (`drop`). Again we set the seed to get repeatable results for the document. Normally you should not set the seed and realize that the estimate will vary some because it is simulation based.
+```{r mc dipper 3}
+beta.values=get_beta_values(model)
+releases=get_releases(model)
+test=simmark(dp,releases=releases,numsims=1,chat=2,invisible=TRUE,silent=TRUE,
+             model.parameters=list(p=list(formula=~time)),
+             beta=get_beta_values(model),simdata="data.inp",seed=2152)
+simdata=readSimData("data.inp",group.df=data.frame(sex=c("Female","Male")))
+dp=process.data(simdata[[1]],groups="sex")
+model=mark(dp,model.parameters=list(p=list(formula=~time)),delete=TRUE,
+           invisible=TRUE,silent=TRUE)
+chat_results2=median_chat(model,lower=1,upper=3,sample=TRUE,plot=TRUE,
+                          show=TRUE,targetcv=0.01)
+```
+
+```{r cleanup, echo=FALSE}
 cleanup(ask=FALSE)
 cleanup(ask=FALSE,prefix="simmark")
 ```

@@ -63,14 +63,16 @@ associated statistics and can plot results.
 }
 \examples{
 { 
+# compute median chat for the dipper data
 data(dipper)
 dp=process.data(dipper,groups="sex")
 model=mark(dp,model.parameters=list(p=list(formula=~time)),delete=TRUE,invisible=TRUE,silent=TRUE)
-beta.values=get_beta_values(model)
 chat_results1=median_chat(model,lower=1,upper=2,sample=TRUE,plot=TRUE)
 chat_results1
-releases=get_releases(model$data)
-test=simmark(dp,releases=releases*10,numsims=1,chat=2,invisible=TRUE,silent=TRUE,
+# get the beta values and releases from the model and simulate data with a chat=2
+beta.values=get_beta_values(model)
+releases=get_releases(model)
+test=simmark(dp,releases=releases,numsims=1,chat=2,invisible=TRUE,silent=TRUE,
             model.parameters=list(p=list(formula=~time)),
             beta=get_beta_values(model),simdata="data.inp",seed=42)
 simdata=readSimData("data.inp",group.df=data.frame(sex=c("Female","Male")))

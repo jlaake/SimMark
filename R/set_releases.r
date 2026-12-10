@@ -91,6 +91,7 @@ get_releases=function(model,abund=FALSE,occupancy=FALSE,multistate=FALSE,LD=FALS
 #' Extracts values of releases from a processed data list from a multistate model that has been fitted
 #' 
 #' @param dp processed data list from fitted mark model 
+#' @param LD if TRUE has a live-dead format
 #' @return array of release numbers per occasion, state, group
 #' @author Jeff Laake
 #' @export
