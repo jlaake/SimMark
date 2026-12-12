@@ -175,6 +175,7 @@ allgroups=FALSE,strata.labels=NULL,counts=NULL,icvalues=NULL,wrap=TRUE,events=NU
 # 
 #  test to see if model is supported for simulation; will stop if not supported
 #  
+   if(!is.null(data$model))model=data$model
    dummy=setup.model(model,1,1)
    if(!dummy$simulate) stop(paste("\nSimulation is not supported for this model: ",model,"\n"))
 
@@ -185,7 +186,11 @@ allgroups=FALSE,strata.labels=NULL,counts=NULL,icvalues=NULL,wrap=TRUE,events=NU
     if(any(table(names(real))>1)) stop("duplicate parameters specified in list for real")
   if(!is.null(model.parameters))
     if(any(table(names(model.parameters))>1)) stop("duplicate parameters specified in list for model.parameters")
-  
+#
+# test to reject any time.interval values that aren't 0 or 1
+   #
+  if(!is.null(data$time.intervals)) time.intervals=data$time.intervals
+  if(any(!time.intervals%in%c(0,1))) stop("\n time.intervals cannot be anything other than 0 or 1")
 #
 #  If the data haven't been processed (data$data is NULL) do it now with specified or default arguments
 # 

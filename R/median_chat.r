@@ -135,12 +135,13 @@ compute_median_chat=function(model,ddl=NULL,chat.range=c(1,3),npts=10,nsample=10
 #'releases=get_releases(model)
 #'test=simmark(dp,releases=releases,numsims=1,chat=2,invisible=TRUE,silent=TRUE,
 #'             model.parameters=list(p=list(formula=~time)),
-#'             beta=get_beta_values(model),simdata="data.inp",seed=42)
+#'             beta=get_beta_values(model),simdata="data.inp",seed=42,delete=TRUE)
 #'simdata=readSimData("data.inp",group.df=data.frame(sex=c("Female","Male")))
 #'dp=process.data(simdata[[1]],groups="sex")
 #'model=mark(dp,model.parameters=list(p=list(formula=~time)),delete=TRUE,invisible=TRUE,silent=TRUE)
 #'chat_results2=median_chat(model,lower=1,upper=3,sample=TRUE,plot=TRUE)
 #'chat_results2
+#'unlink("data.inp")
 #' }
 median_chat=function(model,ddl=NULL,lower=1,upper=3,sample=TRUE,targetcv=0.05,nsample=10,npts=10,
                      adjustment=0.1,plot=TRUE,show=TRUE,drop=0.5,debug=FALSE,...)

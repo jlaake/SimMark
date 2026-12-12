@@ -41,7 +41,7 @@ function(model,invisible=FALSE,prefix="simmark",threads=-1,ignore.stderr=FALSE,k
 #
   writeLines(model$input,inputfile)
 
-  markpath=RMark:::create_markpath()
+  markpath=create_markpath()
 	 
   if(is.null(markpath))
   {
@@ -58,7 +58,7 @@ function(model,invisible=FALSE,prefix="simmark",threads=-1,ignore.stderr=FALSE,k
                ignore.stdout=TRUE,ignore.stderr=TRUE)
       else
         system(paste(markpath, " i=",inputfile," o=", outfile,
-                     "threads=", threads,sep = ""),ignore.stderr=ignore.stderr)
+                     " threads=", threads,sep = ""),ignore.stderr=ignore.stderr)
       
     }else
     {
@@ -75,6 +75,7 @@ function(model,invisible=FALSE,prefix="simmark",threads=-1,ignore.stderr=FALSE,k
   {
     unlink(paste(model$output,".out",sep=""))
     unlink(paste(model$output,".inp",sep=""))
+    unlink(simfile)
   }
  return(model)
 }

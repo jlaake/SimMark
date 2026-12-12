@@ -1,7 +1,7 @@
 ---
 title: "SimMark: A package for simulation with MARK"
 author: "J. Laake and G. White"
-date: "2026-12-09"
+date: "2026-12-10"
 output: pdf_document
 ---
 
@@ -17,7 +17,7 @@ Program MARK for Windows, developed by Gary White, consists of a graphical user 
 
 RMark is an R interface to MARK's estimation procedure (`proc estimate`), and SimMark is an interface to its simulation procedure (`proc simulate`). SimMark will eventually be merged into RMark, but for now they are separate packages. Both work the same way: they write an input file (`.inp`) for MARK, MARK writes an output file (`.out`) and other files, and the relevant results are read back into the R workspace. To use the simulation capability, you need R, the RMark and SimMark packages, and a version of the MARK Fortran code (e.g., `mark64.exe`) compiled for your operating system. SimMark depends on RMark, so `library(SimMark)` also loads RMark.
 
-If you already use RMark, SimMark will be easy to learn, because its functions and capabilities are nearly identical. If you are new to RMark, `library(SimMark)` displays links to the RMark documentation, and both packages include help files with examples. Almost anything you can do in RMark you can also do in SimMark. The one major exception is individual covariates: the simulation cannot handle them unless you discretize each one into a group factor variable as shown later.
+If you already use RMark, SimMark will be easy to learn, because its functions and capabilities are nearly identical. If you are new to RMark, `library(SimMark)` displays links to the RMark documentation, and both packages include help files with examples. Almost anything you can do in RMark you can also do in SimMark. The are two major exception are time intervals and individual covariates: the simulation cannot handle time intervals other than 1 or 0 (for robust) models, nor can it use numeric individual covariates.  Solutions for these restrictions are shown in examples below under 'Further Examples'.
 
 The main function in RMark is `mark`, and its counterpart in SimMark is `simmark`. The two functions differ mainly in the arguments that supply the extra values needed for simulation rather than estimation.
 
@@ -486,12 +486,13 @@ release.values=array(rep(20,nocc-1),dim=c(nocc-1,1,ngroups))
 ```
 Conduct a simulation with numsims=25 replicates using a constant capture probability and constant survival except that survival in interval after first release depends on mass with an increase in survival as mass increases. In the design data for Phi we define a variable first which is 0 except that it is 1 when age=0 which is the first release. The formula for survival is ~1+first:mass which implies the constant survival for intervals after release is the same as the survival for the interval after first release for animals at the mean mass.
 ```{r ind covariate 5}
-# Here age is 0 at first release so we can define a 0/1 variable to define the first interval survival
+# Here age is 0 at first release so we can define a 0/1 variable called first to define the 
+# first interval survival
 ddl$Phi$first=ifelse(ddl$Phi$age==0,1,0)
 dm.formulas=list(Phi=list(formula=~1+first:mass),p=list(formula=~1))
 beta.values=list(p=logit_from_real(0.3),Phi=c(logit_from_real(0.7),0.1))
-mod=simmark(init.data,ddl,model.parameters=dm.formulas,beta=beta.values,releases=release.values,
-            numsims=25,silent=TRUE)
+mod=simmark(init.data,ddl,model.parameters=dm.formulas,beta=beta.values,
+            releases=release.values,numsims=25,silent=TRUE)
 ```
 
 The summary of the results for the beta parameters are straightforward but some explanation is needed for the real Phi values. There could potentially be 550 real parameters for survival if they were all different which would mean 550 rows in the design matrix just for Phi. To reduce the design matrix the number of real parameters is simplified to the unique values. In this case, the unique values are the first interval survivals (time 1,t1) for each group (mass bin) and the constant survival for the remaining occasions (time > 1,t2).
@@ -499,6 +500,56 @@ The summary of the results for the beta parameters are straightforward but some 
 mod$beta.summary
 mod$real.summary
 ```
+
+### Simulating data with fixed parameters  
+MARK allows unequal time intervals in estimating model parameters but not for simulation as as we mentioned above. For simulation, time intervals between occasions must be either 1 for a unit amount of time between occasions or 0 to indicate secondary occasions with a robust type design. A unit interval of 1 does not have to be one year.  It can be one month or one quarter or whatever you define it to be. The limitation is that all occasions must be separated by the same unit time. You can simply use 1 ignoring the different interval lengths but that would require having a separate parameter (e.g., survival) for intervals of different length. If you enter them as 1 but in fact it is two years between occasions, then your are estimating or simulating a two-year survival rather than an annual survival but you can compute the annual survival as the square root of the two-year survival and with a little work you can compute the standard error of the annual survival.
+
+But what you really want is the parameter to be an annual survival throughout. We will use `CJS` as an example. A simple solution is to create additional occasions that are not sampled and fix the real parameters for p to be 0 for the non-sampled occasions. Let's say that you sampled and released on years 1,3,4,7,8 so the intervals would be 2,1,3,1. So we can simply add years 2,5 and 6 and all the intervals between the occasions will be 1. We will show what needs to be done to simulate a constant annual survival model by fixing `p` to 0 for times 2,5,and 6.
+
+First create some initial data with all 8 occasions and 1 group and create the default design data.
+```{r fixed par 1}
+nocc=8
+ngroups=1
+init.data=create.data("CJS",nocc,ngroups)
+ddl=make.design.data(init.data)
+```
+
+Now define a field in the design data for p (`ddl$`) named fix and assign it the value NA for occasions (times) in which animals were sampled and 0 where they were not sampled.
+```{r fixed par 2}
+ddl$p$fix=NA
+ddl$p$fix[ddl$p$time%in%c(2,5,6)]=0
+ddl$p[1:5,c("time","fix")]
+```
+Now we set the releases, the beta.values and model formulas for constant survival and time dependent capture probability and run the simulations. Note that we for p we will only have 4 beta values for the 4 occasions where sampling occurred after the initial release. Fixed values are dropped from the design matrix columns.There are 0 releases on occasions 2,5 and 6 and none are specified for the last occasion
+
+```{r fixed par 3}
+dm.formulas=list(Phi=list(formula=~1),p=list(formula=~-1+time))
+beta.values=list(p=logit_from_real(c(0.3,0.4,0.1,.7)),Phi=c(logit_from_real(0.7)))
+release.values=array(c(200,0,200,200,0,0,200),dim=c(nocc-1,1,ngroups))
+mod=simmark(init.data,ddl,model.parameters=dm.formulas,beta=beta.values,
+            releases=release.values,numsims=25,silent=TRUE)
+```
+We show the summary of the beta and reals. Note that it shows the fixed real parameter for t2 (time 2) but it holds for all of those values. It only shows the one because when the design matrix is simplified, the PIM value is the same for all of those fixed to 0 and it's label is for the first time with `p=0`.
+```{r fixed par 4}
+mod$beta.summary
+mod$real.summary
+```
+You cannot simply estimate a model of time varying annual survival without binning time because you cannot estimate survival separately for intervals with non-sampled occasions. Using the situation described above we show one way to bin time for survival. Other bins could be defined based on your knowledge of the system. Because sampling occurred in year 3 you can estimate a annual constant survival for both years 1 and 2. Because there is sampling in year 4, you can estimate an annual survival for year 3, for years 4-6 and 7. We also assume a constant capture probability so there is no confounding for the last occasion. However, in doing so, it is constant for the sampled occasions since the non-sampled occasions are fixed to 0.
+```{r fixed par 5}
+ddl$Phi$timebin=cut(as.numeric(ddl$Phi$time),breaks=c(0,2,3,6,7),
+                    labels=c("Years1&2","Year3" ,"Years4to6","Year7"))
+ddl$Phi[1:7,c("time","timebin")]
+dm.formulas=list(Phi=list(formula=~-1+timebin),p=list(formula=~1))
+beta.values=list(p=logit_from_real(0.3),Phi=c(logit_from_real(c(0.7,0.6,0.8,0.7))))
+release.values=array(c(200,0,200,200,0,0,200),dim=c(nocc-1,1,ngroups))
+mod=simmark(init.data,ddl,model.parameters=dm.formulas,beta=beta.values,
+            releases=release.values,numsims=25,silent=TRUE)
+mod$beta.summary
+mod$real.summary
+```
+
+A good simulation exercise would be to determine if you can have a separate annual survival estimate for each year if you  have an explanatory covariate for survival. Presumably if it works, it will require a large number of releases and sufficient annual variation in the covariate. We expect it wouldn't work in practice even if it works in simulation. One exception would be a numeric trend in survival using Time.
+
 ## Over-Dispersion Estimation
 The simulation capability has also made it possible to compute the median $\hat{c}$ estimate of over-dispersion for some of the models in MARK on operating systems other than Windows. The help file ?MARKmodels in RMark lists all of the MARK models supported by RMark. An asterisk implies that simulation is not supported for the model and FC means that the output contains a Fletcher  $\hat{c}$  value and MC means that median  $\hat{c}$  can be computed for the model which is described here.
 
@@ -513,7 +564,8 @@ dp=process.data(dipper,model="CJS",groups="sex")
 ```
 Next we fit a model with time dependent capture probability and constant Phi (the default formula) and call the median_chat function expecting  $\hat{c}$ to be between `lower=1` and `upper=2`.We set sample=TRUE, plot=TRUE and show=TRUE which are all the default values. If sample is TRUE, an initial estimate of $\hat{c}$ is constructed and if the coefficient of variation (cv) is less than the target cv which defaults to 0.05 it uses the initial estimate. If it exceeds the target cv then it will add points near the initial estimate and drops extreme values. The progress of the computation is shown if `show=TRUE` and with `plot=TRUE`, the fit of the logistic regression with the median  $\hat{c}$ marked with an x and a horizontal line showing the 95% confidence intervals. 
 ```{r mc dipper 2}
-model=mark(dp,model.parameters=list(p=list(formula=~time)),delete=TRUE,invisible=TRUE,silent=TRUE)
+model=mark(dp,model.parameters=list(p=list(formula=~time)),delete=TRUE,
+           invisible=TRUE,silent=TRUE)
 # we set seed to get repeatable results for document since simulations vary
 chat_results1=median_chat(model,lower=1,upper=2,sample=TRUE,plot=TRUE,show=TRUE,seed=2315)
 ```

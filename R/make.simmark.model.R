@@ -723,7 +723,7 @@ create.agenest.var=function(data,init.agevar,time.intervals)
 #
 # Check validity of parameter types, if any given
 #
-  if(!RMark:::valid.parameters(data$model,parameters))stop()
+  if(!valid.parameters(data$model,parameters))stop()
 #
 # Next check validity of fields defined in each parameter list.
 #
@@ -1558,7 +1558,7 @@ create.agenest.var=function(data,init.agevar,time.intervals)
       {
          if(inherits(initial,"mark"))
          {
-            initial=RMark:::load.model(initial)
+            initial=load.model(initial)
             if(!is.null(initial$output))
             {
                beta.index=match(names(complete.design.matrix),colnames(initial$design.matrix))

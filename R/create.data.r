@@ -15,6 +15,8 @@
 #' @export
 create.data=function(model,nocc,ngroups,nstates=1,groupname="grp",time.intervals=NULL,...)
 {
+  if(!is.null(time.intervals))
+    if(any(!time.intervals%in%c(0,1))) stop("\n time.intervals cannot be anything other than 0 or 1")
   model_def=setup.model(model,nocc)
   if(nstates==1)
     return(create.nonstate.data(model,nocc,ngroups,groupname,time.intervals=time.intervals,divisor=model_def$divisor,live=model_def$LD,...))

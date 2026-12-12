@@ -23,7 +23,7 @@ mod=simmark(init.data,numsims=1,releases=1000,
              beta=list(Psi=rep(logit_from_real(0.65),init.data$nocc*ngroups),
              Gamma=rep(logit_from_real(0.6),(init.data$nocc-1)*ngroups),
                      p=rep(logit_from_real(0.4),nocc*ngroups)),
-           simfile="occupancyresults.bin")
+             delete=TRUE)
 
 
 # RDOccupPE
@@ -41,8 +41,7 @@ mod=simmark(init.data,numsims=1,releases=1000,
            beta=list(Psi=rep(logit_from_real(0.65),init.data$nocc*ngroups),
            Epsilon=rep(logit_from_real(0.3),(init.data$nocc-1)*ngroups),
            p=rep(logit_from_real(0.4),nocc*ngroups)),
-           simfile="occupancyresults.bin")
-
+           delete=TRUE)
 
 # RDOccupEG
 
@@ -61,7 +60,7 @@ mod=simmark(init.data,numsims=1,releases=1000,
                               Epsilon=rep(logit_from_real(0.3),(init.data$nocc-1)*ngroups),
                               Gamma=rep(logit_from_real(0.6),(init.data$nocc-1)*ngroups),
                               p=rep(logit_from_real(0.4),nocc*ngroups)),
-                    simfile="occupancyresults.bin")
+                    delete=TRUE)
 
 
 # Occupancy
@@ -75,7 +74,8 @@ mod=simmark(init.data,numsims=1,releases=matrix(c(rep(1000,ngroups)),ncol=ngroup
            model.parameters=list(p=list(formula=~-1+time:group,link="sin"),
            Psi=list(formula=~-1+group,link="sin")),
            real=list(p=c(rep(0.4,nocc),rep(0.2,nocc)),Psi=c(0.6,0.8)),
-           simfile="occupancyresults.bin")
+           delete=TRUE)
+
 }
 }
 \author{

@@ -20,11 +20,12 @@ beta.values=list(Phi=1,p=-.3) # parameters in list can be in any order
 release.values=matrix(c(rep(500,nocc-1),rep(200,nocc-1),rep(400,nocc-1)),ncol=ngroups) 
 # run simulations
 mod=simmark(init.data,model.parameters=dm.formulas,releases=release.values,numsims=1,
-   beta=beta.values,simfile="simresults.bin")
+   beta=beta.values,delete=TRUE,invisible=TRUE,silent=TRUE)
 # show beta.values used to simulate data
 mod$beta.values
 #show simulation results
 mod$simresults
+
 
 # CJS 6 occasions, 1 group, Phi(.)p(time) model; specify real values
 nocc=6
@@ -39,11 +40,12 @@ real.values=list(Phi=.7,p=c(0.1,0.3,0.4,0.05,0.7)) # parameters in list can be i
 release.values=matrix(c(rep(500,nocc-1)),ncol=ngroups) # release values for 1 group
 # run simulations
 mod=simmark(init.data,model.parameters=dm.formulas,releases=release.values,numsims=1,
-   real=real.values,simfile="simresults.bin")
+   real=real.values,delete=TRUE,invisible=TRUE,silent=TRUE)
 # show real values used for simulation
 mod$real.values
 #show simresults
 mod$simresults
+
 
 # Fixing a parameter example by setting fixed=0 in the model.parameter list element for sigmaphi
 # This only works to fix all of the values to 0. If you specify a formula then you need to 
@@ -54,7 +56,7 @@ data(dipper)
 mod=mark(dipper,model="CJSRandom",
     model.parameters=list(Phi=list(formula=~-1+time,link="sin"),
                           sigmaphi=list(fixed=0), 
-                          sigmap=list(formula=~1),p=list(formula=~-1+time,link="sin")))
+                          sigmap=list(formula=~1),p=list(formula=~-1+time,link="sin")),delete=TRUE)
 
 \dontrun{
 # CJSRandom 10 occasions, 2 groups, Phi(group*time)p(group*time) model
@@ -80,7 +82,8 @@ mod=simmark(init.data,ddl=ddl,numsims=1,
            sigmap=list(formula=~-1+group),p=list(formula=~-1+time:group,link="sin")),
            beta=list(Phi=rep(asin(0.9*2-1),(nocc-1)*ngroups),
            sigmap=log(c(0.5,1.0)),p=rep(asin(0.5*2-1),(nocc-1)*ngroups)),              
-           filename="simresults.bin")
+           filename="simresults.bin",delete=TRUE)
+
 }
 }
 }

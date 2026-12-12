@@ -22,19 +22,19 @@ release.values=matrix(c(rep(500,nocc-1),rep(200,nocc-1),rep(400,nocc-1)),ncol=ng
 # generate simulation data 
 mod=simmark(init.data,model.parameters=dm.formulas,releases=release.values,numsims=nreps,
              beta=beta.values,simdata="data.inp", options=c("nodetail"),
-             invisible=TRUE,silent=TRUE)
+             invisible=TRUE,silent=TRUE,delete=TRUE)
 simdata=readSimData("data.inp",group.df=data.frame(group=1:ngroups))
 # Now analyze with Phi(.)p(.)
 reals=vector("list",10)
 dm.formulas=list(Phi=list(formula=~1),p=list(formula=~1)) 
 for(i in 1:nreps)
 {
- mod=mark(simdata[[i]],model="CJS",model.parameters=dm.formulas,invisible=TRUE,silent=TRUE)
+ mod=mark(simdata[[i]],model="CJS",model.parameters=dm.formulas,invisible=TRUE,
+                    silent=TRUE,delete=TRUE)
  reals[[i]]=mod$results$real
 }
 print(reals)
-cleanup(ask=FALSE)
-cleanup(ask=FALSE,prefix="simmark")
+unlink("data.inp")
 
 
 
@@ -53,7 +53,7 @@ init.data=create.data("Burnham",nocc=nocc,ngroups=ngroups)
 mod=simmark(init.data,model.parameters=list(F=list(fixed=1)),
            releases=1000,beta=list(S=logit_from_real(S),
                                    p=logit_from_real(p),r=logit_from_real(r)),
-           numsims=reps,simdata="data.inp",invisible=TRUE,silent=TRUE)
+           numsims=reps,simdata="data.inp",invisible=TRUE,silent=TRUE,delete=TRUE)
 #Read in the simulation data sets       
 simdata=readSimData("data.inp")
 # create an empty matrix to store survival estimates and std errors from Burnham and CJS models
@@ -71,8 +71,7 @@ for(i in 1:reps)
 }
 colnames(survival)=c("Both S","se(Both S)","CJS Phi","se(CJS Phi)")
 print(survival)
-cleanup(ask=FALSE)
-cleanup(ask=FALSE,prefix="simmark")
+unlink("data.inp")
 }
 }
 \author{

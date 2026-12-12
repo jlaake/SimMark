@@ -15,11 +15,12 @@
 #'release.values=matrix(c(rep(500,nocc-1),rep(200,nocc-1),rep(400,nocc-1)),ncol=ngroups) 
 #'# run simulations
 #'mod=simmark(init.data,model.parameters=dm.formulas,releases=release.values,numsims=1,
-#'    beta=beta.values,simfile="simresults.bin")
+#'    beta=beta.values,delete=TRUE,invisible=TRUE,silent=TRUE)
 #'# show beta.values used to simulate data
 #'mod$beta.values
 #'#show simulation results
 #'mod$simresults
+#'
 #'
 #'# CJS 6 occasions, 1 group, Phi(.)p(time) model; specify real values
 #'nocc=6
@@ -34,11 +35,12 @@
 #'release.values=matrix(c(rep(500,nocc-1)),ncol=ngroups) # release values for 1 group
 #'# run simulations
 #'mod=simmark(init.data,model.parameters=dm.formulas,releases=release.values,numsims=1,
-#'    real=real.values,simfile="simresults.bin")
+#'    real=real.values,delete=TRUE,invisible=TRUE,silent=TRUE)
 #'# show real values used for simulation
 #'mod$real.values
 #'#show simresults
 #'mod$simresults
+#'
 #'
 #'# Fixing a parameter example by setting fixed=0 in the model.parameter list element for sigmaphi
 #'# This only works to fix all of the values to 0. If you specify a formula then you need to 
@@ -49,7 +51,7 @@
 #'mod=mark(dipper,model="CJSRandom",
 #'     model.parameters=list(Phi=list(formula=~-1+time,link="sin"),
 #'                           sigmaphi=list(fixed=0), 
-#'                           sigmap=list(formula=~1),p=list(formula=~-1+time,link="sin")))
+#'                           sigmap=list(formula=~1),p=list(formula=~-1+time,link="sin")),delete=TRUE)
 #'
 #'\dontrun{
 #'# CJSRandom 10 occasions, 2 groups, Phi(group*time)p(group*time) model
@@ -75,7 +77,8 @@
 #'            sigmap=list(formula=~-1+group),p=list(formula=~-1+time:group,link="sin")),
 #'            beta=list(Phi=rep(asin(0.9*2-1),(nocc-1)*ngroups),
 #'            sigmap=log(c(0.5,1.0)),p=rep(asin(0.5*2-1),(nocc-1)*ngroups)),              
-#'            filename="simresults.bin")
+#'            filename="simresults.bin",delete=TRUE)
+#'
 #'}
 #' }
 NULL
@@ -100,7 +103,7 @@ NULL
 #'                 Psi=list(formula=~-1+stratum:tostratum))
 #'beta.values=list(S=rep(.84,nstates),p=rep(0,nstates),Psi=rep(-2,nstates*(nstates-1)))
 #'mod=simmark(init.data,model.parameters=dm.formulas,releases=releases,numsims=1,
-#'             beta=beta.values,param.link="logit",simfile="simresults.bin")
+#'             beta=beta.values,param.link="logit",delete=TRUE)
 #'#show betas used for simulation
 #'mod$beta.values
 #'mod$simresults
@@ -121,10 +124,10 @@ NULL
 #'                    Psi=list(formula=~-1+group:stratum:tostratum))
 #'beta.values=list(S=rep(0.8473,nstates),p=rep(0,nstates),Psi=rep(-2,ngroups*nstates*(nstates-1)))
 #'mod=simmark(init.data,ddl,model.parameters=dm.formulas,
-#'    releases=releases,numsims=1,beta=beta.values,simfile="simresults.bin")
+#'    releases=releases,numsims=1,beta=beta.values,delete=TRUE)
 #'mod$beta.values
 #'mod$simresults
-#' 
+#'
 #' 
 #'# multistrata 5 occasions, 2 groups, 3 states 
 #'# S(-1+stratum)p(-1+stratum)Psi(-1+stratum:tostratum) model; specify beta values
@@ -140,9 +143,10 @@ NULL
 #'                Psi=list(formula=~-1+stratum:tostratum,link="logit"))
 #'beta.values=list(S=rep(0.8473,nstates),p=rep(0,nstates),Psi=rep(-2,nstates*(nstates-1)))
 #'mod=simmark(init.data,model.parameters=dm.formulas,
-#'    releases=releases,numsims=1,beta=beta.values,simfile="simresults.bin")
+#'    releases=releases,numsims=1,beta=beta.values,delete=TRUE)
 #'mod$beta.values
 #'mod$simresults
+#'
 #' }
 NULL
 
@@ -166,19 +170,19 @@ NULL
 #'# generate simulation data 
 #'mod=simmark(init.data,model.parameters=dm.formulas,releases=release.values,numsims=nreps,
 #'              beta=beta.values,simdata="data.inp", options=c("nodetail"),
-#'              invisible=TRUE,silent=TRUE)
+#'              invisible=TRUE,silent=TRUE,delete=TRUE)
 #'simdata=readSimData("data.inp",group.df=data.frame(group=1:ngroups))
 #'# Now analyze with Phi(.)p(.)
 #'reals=vector("list",10)
 #'dm.formulas=list(Phi=list(formula=~1),p=list(formula=~1)) 
 #'for(i in 1:nreps)
 #'{
-#'  mod=mark(simdata[[i]],model="CJS",model.parameters=dm.formulas,invisible=TRUE,silent=TRUE)
+#'  mod=mark(simdata[[i]],model="CJS",model.parameters=dm.formulas,invisible=TRUE,
+#'                     silent=TRUE,delete=TRUE)
 #'  reals[[i]]=mod$results$real
 #'}
 #'print(reals)
-#'cleanup(ask=FALSE)
-#'cleanup(ask=FALSE,prefix="simmark")
+#'unlink("data.inp")
 #'
 #'
 #'
@@ -197,7 +201,7 @@ NULL
 #'mod=simmark(init.data,model.parameters=list(F=list(fixed=1)),
 #'            releases=1000,beta=list(S=logit_from_real(S),
 #'                                    p=logit_from_real(p),r=logit_from_real(r)),
-#'            numsims=reps,simdata="data.inp",invisible=TRUE,silent=TRUE)
+#'            numsims=reps,simdata="data.inp",invisible=TRUE,silent=TRUE,delete=TRUE)
 #'#Read in the simulation data sets       
 #'simdata=readSimData("data.inp")
 #'# create an empty matrix to store survival estimates and std errors from Burnham and CJS models
@@ -215,8 +219,7 @@ NULL
 #'}
 #'colnames(survival)=c("Both S","se(Both S)","CJS Phi","se(CJS Phi)")
 #'print(survival)
-#'cleanup(ask=FALSE)
-#'cleanup(ask=FALSE,prefix="simmark")
+#'unlink("data.inp")
 #'}
 NULL
 
@@ -241,7 +244,7 @@ NULL
 #'              beta=list(Psi=rep(logit_from_real(0.65),init.data$nocc*ngroups),
 #'              Gamma=rep(logit_from_real(0.6),(init.data$nocc-1)*ngroups),
 #'                      p=rep(logit_from_real(0.4),nocc*ngroups)),
-#'            simfile="occupancyresults.bin")
+#'              delete=TRUE)
 #'
 #'
 #'# RDOccupPE
@@ -259,8 +262,7 @@ NULL
 #'            beta=list(Psi=rep(logit_from_real(0.65),init.data$nocc*ngroups),
 #'            Epsilon=rep(logit_from_real(0.3),(init.data$nocc-1)*ngroups),
 #'            p=rep(logit_from_real(0.4),nocc*ngroups)),
-#'            simfile="occupancyresults.bin")
-#'
+#'            delete=TRUE)
 #'
 #'# RDOccupEG
 #'
@@ -279,7 +281,7 @@ NULL
 #'                               Epsilon=rep(logit_from_real(0.3),(init.data$nocc-1)*ngroups),
 #'                               Gamma=rep(logit_from_real(0.6),(init.data$nocc-1)*ngroups),
 #'                               p=rep(logit_from_real(0.4),nocc*ngroups)),
-#'                     simfile="occupancyresults.bin")
+#'                     delete=TRUE)
 #'
 #'
 #'# Occupancy
@@ -293,7 +295,8 @@ NULL
 #'            model.parameters=list(p=list(formula=~-1+time:group,link="sin"),
 #'            Psi=list(formula=~-1+group,link="sin")),
 #'            real=list(p=c(rep(0.4,nocc),rep(0.2,nocc)),Psi=c(0.6,0.8)),
-#'            simfile="occupancyresults.bin")
+#'            delete=TRUE)
+#'
 #' }
 NULL
 
@@ -325,7 +328,7 @@ NULL
 #'              GammaDoublePrime=c(rep(logit_from_real(0.2),init.data$nocc-1)),
 #'              GammaPrime=c(rep(logit_from_real(0.2),init.data$nocc-2)),
 #'              f0=log(c(4,4,4,4)) ),
-#'            simfile="simresults.bin",invisible=TRUE,silent=TRUE)
+#'            invisible=TRUE,silent=TRUE,delete=TRUE)
 #' 
 #'            
 #'# RD Huggins
@@ -341,7 +344,8 @@ NULL
 #'            beta=list(S=c(rep(logit_from_real(0.9),(init.data$nocc-1)*ngroups)),
 #'                      p=c(rep(logit_from_real(0.6),nocc*ngroups)),
 #'                      GammaDoublePrime=c(rep(logit_from_real(0.2),(init.data$nocc-1)*ngroups))),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
+#'
 #'
 #'mod=simmark(init.data,releases=releases,numsims=1,
 #'            model.parameters=list(S=list(formula=~-1+time),
@@ -352,7 +356,7 @@ NULL
 #'                      p=c(rep(logit_from_real(0.6),nocc*ngroups)),
 #'                      GammaDoublePrime=c(rep(logit_from_real(0.2),init.data$nocc-1)),
 #'                      GammaPrime=c(rep(logit_from_real(0.2),init.data$nocc-2))),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
 #'
 #'# parmvals with real list -- will fail because of p session:time and sharing with c 
 #'#                           because duplicate rows in design matrix
@@ -366,7 +370,8 @@ NULL
 #'                                  p=c(rep(0.6,nocc*ngroups)),
 #'                                  GammaDoublePrime=c(rep(0.2,init.data$nocc-1)),
 #'                                  GammaPrime=c(rep(0.2,init.data$nocc-2))),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
+#'
 #'}
 #'
 #'}
@@ -388,13 +393,14 @@ NULL
 #'                                  p=list(formula=~-1+time:group,link="sin"),
 #'                                  f=list(formula=~-1+group,link="log")),
 #'            real=list(Phi=rep(0.9,(nocc-1)*ngroups),p=rep(0.6,nocc*ngroups),f=rep(0.1,ngroups)),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
+#'
 #'mod=simmark(init.data,releases=1000,numsims=1,
 #'            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
 #'                                  p=list(formula=~-1+group,link="sin"),
 #'                                  f=list(formula=~-1+group,link="log")),
 #'            real=list(Phi=rep(0.9,(nocc-1)*ngroups),p=rep(0.6,ngroups),f=rep(0.1,ngroups)),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
 #'            
 #'mod=simmark(init.data,releases=1000,numsims=1,
 #'            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
@@ -403,7 +409,7 @@ NULL
 #'            real=list(Phi=rep(0.9,(nocc-1)*ngroups),
 #'                      p=rep(0.6,ngroups),
 #'                      f=rep(0.1,(nocc-1)*ngroups)),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
 #'            
 #'            
 #'# Pradlambda  
@@ -420,8 +426,8 @@ NULL
 #'            real=list(Phi=rep(0.9,(nocc-1)*ngroups),
 #'                      p=rep(0.6,nocc*ngroups),
 #'                      Lambda=rep(1.0,ngroups)),
-#'            simfile="simresults.bin")
-#'            
+#'            delete=TRUE)
+#'           
 #'mod=simmark(init.data,releases=1000,numsims=1,
 #'            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
 #'                                  p=list(formula=~-1+group,link="sin"),
@@ -429,7 +435,7 @@ NULL
 #'            real=list(Phi=rep(0.9,(nocc-1)*ngroups),
 #'                      p=rep(0.6,ngroups),
 #'                      Lambda=rep(1.0,ngroups)),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
 #'            
 #'mod=simmark(init.data,releases=1000,numsims=1,
 #'            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
@@ -438,7 +444,7 @@ NULL
 #'            real=list(Phi=rep(0.9,(nocc-1)*ngroups),
 #'                      p=rep(0.6,ngroups),
 #'                      Lambda=rep(1.0,(nocc-1)*ngroups)),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
 #'            
 #'            
 #'# Pradsen  
@@ -452,7 +458,7 @@ NULL
 #'            real=list(Phi=rep(0.9,(nocc-1)*ngroups),
 #'                      p=rep(0.6,nocc*ngroups),
 #'                      Gamma=rep(0.9,ngroups)),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
 #'            
 #'mod=simmark(init.data,releases=1000,numsims=1,
 #'            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
@@ -461,7 +467,7 @@ NULL
 #'            real=list(Phi=rep(0.9,(nocc-1)*ngroups),
 #'                      p=rep(0.6,ngroups),
 #'                      Gamma=rep(0.9,ngroups)),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
 #'            
 #'mod=simmark(init.data,releases=1000,numsims=1,
 #'            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
@@ -470,8 +476,8 @@ NULL
 #'            real=list(Phi=rep(0.9,(nocc-1)*ngroups),
 #'                      p=rep(0.6,ngroups),
 #'                      Gamma=rep(0.9,(nocc-1)*ngroups)),
-#'            simfile="simresults.bin")
-#'            
+#'            delete=TRUE)
+#'           
 #'# Link-Barker
 #'
 #'nocc=10
@@ -484,14 +490,14 @@ NULL
 #'            real=list(Phi=rep(0.9,(nocc-1)*ngroups),
 #'                      p=rep(0.6,nocc*ngroups),
 #'                      f=rep(0.1,ngroups)),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
 #'            
 #'mod=simmark(init.data,releases=1000,numsims=1,
 #'            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
 #'                                  p=list(formula=~-1+group,link="sin"),
 #'                                  f=list(formula=~-1+group,link="log")),
 #'            real=list(Phi=rep(0.9,(nocc-1)*ngroups),p=rep(0.6,ngroups),f=rep(0.1,ngroups)),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
 #'            
 #'mod=simmark(init.data,releases=1000,numsims=1,
 #'            model.parameters=list(Phi=list(formula=~-1+time:group,link="sin"),
@@ -500,7 +506,7 @@ NULL
 #'            real=list(Phi=rep(0.9,(nocc-1)*ngroups),
 #'                      p=rep(0.6,ngroups),
 #'                      f=rep(0.1,(nocc-1)*ngroups)),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
 #'            
 #'}
 NULL            
@@ -523,16 +529,16 @@ NULL
 #'             model.parameters=list(p=list(formula=~-1+time,link="sin",share=TRUE),
 #'                                   f0=list(formula=~-1+group)),
 #'             real=list(p=rep(0.4,nocc),f0=rep(3,ngroups)),
-#'             simfile="simresults.bin")
+#'             delete=TRUE)
 #'             
 #'mod=simmark(init.data,releases=releases,numsims=1,
 #'            model.parameters=list(p=list(formula=~-1+time:group,link="sin",share=TRUE),
 #'                                 f0=list(formula=~-1+group)),
 #'            real=list(p=rep(0.4,nocc*ngroups),f0=rep(3,ngroups)),
-#'            simfile="simresults.bin")
-#'            
+#'            delete=TRUE)
+#'           
 #'mod=simmark(init.data,releases=releases,numsims=1,beta=list(p=0,c=0,f0=3),
-#'                    simfile="simresults.bin")
+#'                    delete=TRUE)
 #'                    
 #'                    
 #'# Huggins
@@ -548,34 +554,34 @@ NULL
 #'mod=simmark(init.data,releases=releases,numsims=1,
 #'            model.parameters=list(p=list(formula=~-1+time:group,link="sin",share=TRUE)),
 #'            beta=list(p=rep(asin(0.3*2-1),nocc*ngroups)),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
 #'            
 #'# p(t)
 #'mod=simmark(init.data,releases=releases,numsims=1,
 #'            model.parameters=list(p=list(formula=~-1+time,link="sin",share=TRUE)),
 #'            beta=list(p=rep(asin(0.3*2-1),nocc)),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
 #'            
 #'# p(g)
 #'mod=simmark(init.data,releases=releases,numsims=1,
 #'            model.parameters=list(p=list(formula=~-1+group,link="sin",share=TRUE)),
 #'            beta=list(p=rep(asin(0.3*2-1),ngroups)),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
 #'            
 #'            
 #'# p(.)
 #'mod=simmark(init.data,releases=releases,numsims=1,
 #'            model.parameters=list(p=list(formula=~1,link="sin",share=TRUE)),
 #'            beta=list(p=asin(0.3*2-1)),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
 #'            
 #'# p(p,c,g)
 #'mod=simmark(init.data,releases=releases,numsims=1,
 #'            model.parameters=list(p=list(formula=~-1+group,link="sin"),
 #'                                  c=list(formula=~-1+group,link="sin")),
 #'            beta=list(p=rep(asin(0.3*2-1),ngroups),c=rep(-1,ngroups)),
-#'            simfile="simresults.bin")
-#'            
+#'            delete=TRUE)
+#'             
 #'            
 #'# HugHet
 #'
@@ -591,15 +597,15 @@ NULL
 #'                                  p=list(formula=~-1+mixture:group,link="sin")),
 #'            beta=list(pi=rep(logit_from_real(0.4),ngroups),
 #'                      p=rep(c(asin(0.3*2-1),asin(0.7*2-1)),ngroups)),
-#'            simfile="simresults.bin")
+#'            delete=TRUE)
 #'            
 #'mod=simmark(init.data,releases=releases,numsims=1,
 #'            model.parameters=list(pi=list(formula=~-1+group),
 #'                                  p=list(formula=~-1+mixture:group,link="sin")),
 #'            beta=list(pi=c(logit_from_real(0.4),logit_from_real(0.3)),
 #'                      p=c(asin(0.3*2-1),asin(0.7*2-1),asin(0.2*2-1),asin(0.8*2-1))),
-#'            simfile="simresults.bin")
-#'            
+#'            delete=TRUE)
+#'             
 #'
 #'# HugFullHet
 #'nocc=10
@@ -617,8 +623,8 @@ NULL
 #'                                  p=list(formula=~mixture+time,share=TRUE)),
 #'            beta=list(pi=logit_from_real(0.6),
 #'               p=c(logit_from_real(0.3),logit_from_real(0.5)-logit_from_real(.3),rep(0,nocc-1))),
-#'            simfile="simresults.bin")
-#'   
+#'            delete=TRUE)
+#'  
 #'   
 #'# HugFullHet
 #'nocc=10
@@ -634,8 +640,8 @@ NULL
 #'                              logit_from_real(0.5)-logit_from_real(0.3),
 #'                              logit_from_real(0.6)-logit_from_real(0.3),rep(0,nocc-1),
 #'                              logit_from_real(0.5)-logit_from_real(0.6)))),
-#'            simfile="simresults.bin")
-#' 
+#'            delete=TRUE)
+#'  
 #'            
 #'# HugginsRE
 #'nocc=10
@@ -651,8 +657,8 @@ NULL
 #'            model.parameters=list(sigmap=list(formula=~-1+group),
 #'                                  p=list(formula=~-1+time:group,link="sin",share=TRUE)),
 #'            beta=list(sigmap=log(c(0.5,1)),p=rep(asin(0.3*2-1),nocc*ngroups)),
-#'            simfile="simresults.bin")
-#'            
+#'            delete=TRUE)
+#'             
 #' }
 NULL
 
