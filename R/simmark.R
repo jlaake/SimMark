@@ -74,6 +74,12 @@
 #' remove mark files and cleanup(ask=FALSE,prefix="simmark") to delete SimMark files. Alternatively you can set delete=TRUE as argument in simmark
 #' 2) Some of these arguments to the function have been carried over from RMark mark function out of ease and they may not necessarily be useful.
 #' 
+#' The following parameters are only relevant if data is not a processed data list.
+#' begin.time, model, groups, age.var, initial.ages, age.unit, allgroups, strata.labels, counts, events, time.intervals
+#' 
+#' The following parameters are only relevant if ddl is not specified
+#' design.parameters, right
+#' 
 #' @param data Either the raw data which is a dataframe with at least one
 #' column named ch (a character field containing the capture history) or a
 #' processed dataframe
@@ -84,7 +90,6 @@
 #' @param model Type of c-r model (eg CJS, Burnham, Barker)
 #' @param title Optional title for the MARK analysis output
 #' @param model.parameters List of model parameter specifications
-#' @param initial Optional vector of named or unnamed initial values for beta
 #' parameters or previously run model object
 #' @param design.parameters Specification of any grouping variables for design
 #' data for each parameter
@@ -102,49 +107,29 @@
 #' @param beta list with an element for each parameter containing a vector of values on the link scale; see details below
 #' @param real list with an element for each parameter containing a vector of values on real scale; only works if design matrix is identity; see details below
 #' @param param.link if not NULL, it is used as link for specified simulation parameters
-#' @param nocc number of occasions for Nest model; either time.intervals or nocc must be specified for this model
 #' @param simfile name of simulation results binary file
 #' @param simdata if not NULL it should specify a data file where the numsims simulated data sets are stored; in this case simfile is not used because estimations and summary do not occur
 #' @param invisible If TRUE, window for running MARK is hidden
 #' @param mixtures number of mixtures for heterogeneity model or number of secondary samples for MultScaleOcc model
-#' @param filename base filename for files created by MARK.EXE. Files are named
-#' filename.*.
-#' @param prefix base filename prefix for files created by MARK.EXE; for
-#' example if prefix="SpeciesZ" files are named "SpeciesZnnn.*"
 #' @param silent if TRUE, errors that are encountered are suppressed
-#' @param options character string of options for Proc Estimate statement in
-#' MARK .inp file
-#' @param delete if TRUE the output files are deleted after the results are
-#' extracted
+#' @param options character string of options for Proc Estimate statement in MARK .inp file
+#' @param delete if TRUE the output files are deleted after the results are extracted
 #' @param chat value of chat used for profile intervals
 #' @param mlogit0 if TRUE, any real parameter that is fixed to 0 and has an mlogit link will 
 #' have its link changed to logit so it can be simplified
 #' @param threads number of cpus to use with mark.exe if positive or number of cpus to remain idle if negative
 #' @param hessian if TRUE specifies to MARK to use hessian rather than second partial matrix
-#' @param accumulate if TRUE accumulate like data values into frequencies
 #' @param allgroups Logical variable; if TRUE, all groups are created from
 #' factors defined in \code{groups} even if there are no observations in the
 #' group
 #' @param strata.labels vector of single character values used in capture
 #' history(ch) for ORDMS, CRDMS, RDMSOccRepro models; it can contain one more value beyond what is
 #' in ch for an unobservable state except for RDMSOccRepro which is used to specify strata ordering (eg 0 not-occupied, 1 occupied no repro, 2 occupied with repro.
-#' @param counts named list of numeric vectors (one group) or matrices (>1
-#' group) containing counts for mark-resight models
-#' @param wrap if TRUE, data lines are wrapped to be length 80; if length of a row is not a 
-#'   problem set to FALSE and it will run faster	 
+#' @param counts named list of numeric vectors (one group) or matrices (>1 group) containing counts for mark-resight models
 #' @param nodes number of integration nodes for individual random effects (min 15, max 505, default 101)
 #' @param events vector of character events for Hidden Markov models
 #' @param useddl if TRUE and no rows of ddl are missing (deleted) then it will use ddl in place of full.ddl that is created internally.
 #' @param check.model if TRUE, code does an internal consistency check between PIMs and design data when making model.
-#' @param default.fixed if TRUE, real parameters for which the design data have
-#' been deleted are fixed to default values
-#' @param icvalues numeric vector of individual covariate values for computation of real values
-#' @param profile.int if TRUE will compute profile intervals for each real
-#' parameter; or you can specify a vector of real parameter indices
-#' @param input.links specifies set of link functions for parameters with non-simplified structure
-#' @param default.fixed if TRUE, real parameters for which the design data have
-#' been deleted are fixed to default values
-#' @param parm.specific if TRUE, forces a link to be specified for each parameter
 #' @param run if FALSE does not run model after creation 
 #' @param delete if TRUE, deletes inp and out files after running
 #' @param keep.input if TRUE keeps input field in model which is used in median_chat
@@ -165,13 +150,25 @@
 #' @keywords models
 #' 
 simmark <-
-function(data,ddl=NULL,begin.time=1,model.name=NULL,model="CJS",title="",model.parameters=list(),initial=NULL,
+function(data,ddl=NULL,begin.time=1,model.name=NULL,model="CJS",title="",model.parameters=list(),
 design.parameters=list(), right=TRUE, groups = NULL, age.var = NULL, initial.ages = 0, age.unit = 1, time.intervals = NULL,
-numsims=1,seed=0, releases=NULL,marked=NULL,beta=NULL,real=NULL,param.link=NULL,nocc=NULL,simfile="simresults.bin",simdata=NULL,
-invisible=TRUE,mixtures=1,filename=NULL,prefix="marksim",default.fixed=TRUE,silent=FALSE,options=NULL,
-delete=FALSE,profile.int=FALSE,chat=NULL,input.links=NULL,parm.specific=FALSE,mlogit0=TRUE,threads=-1,hessian=FALSE,accumulate=TRUE,
-allgroups=FALSE,strata.labels=NULL,counts=NULL,icvalues=NULL,wrap=TRUE,events=NULL,nodes=101,useddl=FALSE,check.model=FALSE,run=TRUE,keep.input=FALSE)
+numsims=1,seed=0, releases=NULL,marked=NULL,beta=NULL,real=NULL,param.link=NULL,simfile="simresults.bin",simdata=NULL,
+invisible=TRUE,mixtures=1,silent=FALSE,options=NULL,delete=FALSE,chat=NULL,mlogit0=TRUE,threads=-1,hessian=FALSE,
+allgroups=FALSE,strata.labels=NULL,counts=NULL,events=NULL,nodes=101,useddl=FALSE,check.model=FALSE,run=TRUE,keep.input=FALSE)
 {
+# Unused function arguments set to default values 
+  default.fixed=TRUE
+  icvalues=NULL
+  initial=NULL
+  nocc=NULL
+  filename=NULL
+  accumulate=TRUE
+  wrap=TRUE
+  profile.int=FALSE
+  input.links=NULL
+  parm.specific=FALSE
+  prefix="simmark" # not used
+  
 # 
 #  test to see if model is supported for simulation; will stop if not supported
 #  
@@ -204,7 +201,7 @@ if(is.null(data$data))
    }
    data.proc=process.data(data,begin.time=begin.time, model=model,mixtures=mixtures, 
                           groups = groups, age.var = age.var, initial.ages = initial.ages, 
-                          age.unit = age.unit, time.intervals = time.intervals,nocc=nocc,
+                          age.unit = age.unit, time.intervals = time.intervals, nocc=nocc,
 				                  allgroups=allgroups, strata.labels=strata.labels,counts=counts,events=events)
 }   
 else

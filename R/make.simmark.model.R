@@ -8,14 +8,15 @@
 #' See help file for make.mark.model in RMark for further explanation.
 #' 
 #' For descriptions of the standard calling arguments see \code{make.mark.model}. Additional 
-#' arguments for simulation will be described here.
+#' arguments for simulation will be described here.  Arguments with an asterisk are called 
+#' from simmark with the default values as they are not needed for simulation.
 #' 
 #' @param data Data list resulting from function process.data in RMark
 #' @param ddl Design data list from function make.design.data in RMark
 #' @param parameters List of parameter formula specifications
 #' @param title Title for the analysis (optional)
 #' @param model.name Model name to override default name (optional)
-#' @param initial Vector of named or unnamed initial values for beta parameters or previously run model (optional)
+#' @param initial * Vector of named or unnamed initial values for beta parameters or previously run model (optional)
 #' @param numsims number of simulations data sets to create
 #' @param simfile name of simulation results file
 #' @param simdata if not NULL it should specify a data file where the numsims simulated data sets are stored; in this case simfile is not used because estimations and summary do not occur
@@ -25,27 +26,26 @@
 #' @param beta vector of parameters for simulation on link scale
 #' @param real vector of parameters for simulation on real scale
 #' @param param.link if not NULL, it is used as link for specified simulation parameters
-#' @param call Pass function call when this function is called from another
-#' function (internal use)
-#' @param default.fixed if TRUE, real parameters for which the design data have
+#' @param call Pass function call when this function is called from another function (internal use)
+#' @param default.fixed * if TRUE, real parameters for which the design data have
 #' been deleted are fixed to default values
-#' @param options character string of options for Proc Estimate statement in
+#' @param options character string of options for Proc simulate statement in
 #' MARK .inp file
-#' @param profile.int if TRUE, requests MARK to compute profile intervals
+#' @param profile.int * if TRUE, requests MARK to compute profile intervals
 #' @param chat pre-specified value for chat used by MARK in calculations of
 #' model output
-#' @param simplify if FALSE, does not simplify PIM structure
-#' @param input.links specifies set of link functions for parameters with non-simplified structure
-#' @param parm.specific if TRUE, forces a link to be specified for each parameter
+#' @param simplify * if FALSE, does not simplify PIM structure
+#' @param input.links * specifies set of link functions for parameters with non-simplified structure
+#' @param parm.specific * if TRUE, forces a link to be specified for each parameter
 #' @param mlogit0 if TRUE, any real parameter that is fixed to 0 and has an mlogit link will 
 #' have its link changed to logit so it can be simplified
 #' @param hessian if TRUE specifies to MARK to use hessian rather than second partial matrix
-#' @param accumulate if TRUE accumulate like data values into frequencies
-#' @param icvalues numeric vector of individual covariate values for computation of real values
-#' @param wrap if TRUE, data lines are wrapped to be length 80; if length of a row is not a 
+#' @param accumulate * if TRUE accumulate like data values into frequencies
+#' @param icvalues * numeric vector of individual covariate values for computation of real values
+#' @param wrap * if TRUE, data lines are wrapped to be length 80; if length of a row is not a 
 #'   problem set to FALSE and it will run faster
 #' @param nodes number of integration nodes for individual random effects (min 15, max 505, default 101)
-#' @param useddl If TRUE and there are no missing rows or parameters (deleted) then it will use ddl in place of full.ddl that is created internally.
+#' @param useddl * If TRUE and there are no missing rows or parameters (deleted) then it will use ddl in place of full.ddl that is created internally.
 #' @param check.model if TRUE, code does an internal consistency check between PIMs and design data when making model.
 #' @return model: a MARK object except for the elements \code{output} and
 #' \code{results}. See mark in RMark for a detailed description of the

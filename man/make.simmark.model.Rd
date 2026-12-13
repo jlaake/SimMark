@@ -49,7 +49,7 @@ make.simmark.model(
 
 \item{model.name}{Model name to override default name (optional)}
 
-\item{initial}{Vector of named or unnamed initial values for beta parameters or previously run model (optional)}
+\item{initial}{* Vector of named or unnamed initial values for beta parameters or previously run model (optional)}
 
 \item{numsims}{number of simulations data sets to create}
 
@@ -69,41 +69,40 @@ make.simmark.model(
 
 \item{param.link}{if not NULL, it is used as link for specified simulation parameters}
 
-\item{call}{Pass function call when this function is called from another
-function (internal use)}
+\item{call}{Pass function call when this function is called from another function (internal use)}
 
-\item{default.fixed}{if TRUE, real parameters for which the design data have
+\item{default.fixed}{* if TRUE, real parameters for which the design data have
 been deleted are fixed to default values}
 
-\item{options}{character string of options for Proc Estimate statement in
+\item{options}{character string of options for Proc simulate statement in
 MARK .inp file}
 
-\item{profile.int}{if TRUE, requests MARK to compute profile intervals}
+\item{profile.int}{* if TRUE, requests MARK to compute profile intervals}
 
 \item{chat}{pre-specified value for chat used by MARK in calculations of
 model output}
 
-\item{simplify}{if FALSE, does not simplify PIM structure}
+\item{simplify}{* if FALSE, does not simplify PIM structure}
 
-\item{input.links}{specifies set of link functions for parameters with non-simplified structure}
+\item{input.links}{* specifies set of link functions for parameters with non-simplified structure}
 
-\item{parm.specific}{if TRUE, forces a link to be specified for each parameter}
+\item{parm.specific}{* if TRUE, forces a link to be specified for each parameter}
 
 \item{mlogit0}{if TRUE, any real parameter that is fixed to 0 and has an mlogit link will 
 have its link changed to logit so it can be simplified}
 
 \item{hessian}{if TRUE specifies to MARK to use hessian rather than second partial matrix}
 
-\item{accumulate}{if TRUE accumulate like data values into frequencies}
+\item{accumulate}{* if TRUE accumulate like data values into frequencies}
 
-\item{icvalues}{numeric vector of individual covariate values for computation of real values}
+\item{icvalues}{* numeric vector of individual covariate values for computation of real values}
 
-\item{wrap}{if TRUE, data lines are wrapped to be length 80; if length of a row is not a 
+\item{wrap}{* if TRUE, data lines are wrapped to be length 80; if length of a row is not a 
 problem set to FALSE and it will run faster}
 
 \item{nodes}{number of integration nodes for individual random effects (min 15, max 505, default 101)}
 
-\item{useddl}{If TRUE and there are no missing rows or parameters (deleted) then it will use ddl in place of full.ddl that is created internally.}
+\item{useddl}{* If TRUE and there are no missing rows or parameters (deleted) then it will use ddl in place of full.ddl that is created internally.}
 
 \item{check.model}{if TRUE, code does an internal consistency check between PIMs and design data when making model.}
 }
@@ -122,7 +121,8 @@ with additional statements that are added to specify simulation parameters.
 See help file for make.mark.model in RMark for further explanation.
 
 For descriptions of the standard calling arguments see \code{make.mark.model}. Additional 
-arguments for simulation will be described here.
+arguments for simulation will be described here.  Arguments with an asterisk are called 
+from simmark with the default values as they are not needed for simulation.
 }
 \seealso{
 \code{process.data},

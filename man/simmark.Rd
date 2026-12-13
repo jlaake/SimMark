@@ -12,7 +12,6 @@ simmark(
   model = "CJS",
   title = "",
   model.parameters = list(),
-  initial = NULL,
   design.parameters = list(),
   right = TRUE,
   groups = NULL,
@@ -27,30 +26,20 @@ simmark(
   beta = NULL,
   real = NULL,
   param.link = NULL,
-  nocc = NULL,
   simfile = "simresults.bin",
   simdata = NULL,
   invisible = TRUE,
   mixtures = 1,
-  filename = NULL,
-  prefix = "marksim",
-  default.fixed = TRUE,
   silent = FALSE,
   options = NULL,
   delete = FALSE,
-  profile.int = FALSE,
   chat = NULL,
-  input.links = NULL,
-  parm.specific = FALSE,
   mlogit0 = TRUE,
   threads = -1,
   hessian = FALSE,
-  accumulate = TRUE,
   allgroups = FALSE,
   strata.labels = NULL,
   counts = NULL,
-  icvalues = NULL,
-  wrap = TRUE,
   events = NULL,
   nodes = 101,
   useddl = FALSE,
@@ -75,9 +64,7 @@ type; if NULL it is created}
 
 \item{title}{Optional title for the MARK analysis output}
 
-\item{model.parameters}{List of model parameter specifications}
-
-\item{initial}{Optional vector of named or unnamed initial values for beta
+\item{model.parameters}{List of model parameter specifications
 parameters or previously run model object}
 
 \item{design.parameters}{Specification of any grouping variables for design
@@ -110,8 +97,6 @@ on the right and open on left and vice-versa if FALSE}
 
 \item{param.link}{if not NULL, it is used as link for specified simulation parameters}
 
-\item{nocc}{number of occasions for Nest model; either time.intervals or nocc must be specified for this model}
-
 \item{simfile}{name of simulation results binary file}
 
 \item{simdata}{if not NULL it should specify a data file where the numsims simulated data sets are stored; in this case simfile is not used because estimations and summary do not occur}
@@ -120,30 +105,13 @@ on the right and open on left and vice-versa if FALSE}
 
 \item{mixtures}{number of mixtures for heterogeneity model or number of secondary samples for MultScaleOcc model}
 
-\item{filename}{base filename for files created by MARK.EXE. Files are named
-filename.*.}
-
-\item{prefix}{base filename prefix for files created by MARK.EXE; for
-example if prefix="SpeciesZ" files are named "SpeciesZnnn.*"}
-
-\item{default.fixed}{if TRUE, real parameters for which the design data have
-been deleted are fixed to default values}
-
 \item{silent}{if TRUE, errors that are encountered are suppressed}
 
-\item{options}{character string of options for Proc Estimate statement in
-MARK .inp file}
+\item{options}{character string of options for Proc Estimate statement in MARK .inp file}
 
 \item{delete}{if TRUE, deletes inp and out files after running}
 
-\item{profile.int}{if TRUE will compute profile intervals for each real
-parameter; or you can specify a vector of real parameter indices}
-
 \item{chat}{value of chat used for profile intervals}
-
-\item{input.links}{specifies set of link functions for parameters with non-simplified structure}
-
-\item{parm.specific}{if TRUE, forces a link to be specified for each parameter}
 
 \item{mlogit0}{if TRUE, any real parameter that is fixed to 0 and has an mlogit link will 
 have its link changed to logit so it can be simplified}
@@ -151,8 +119,6 @@ have its link changed to logit so it can be simplified}
 \item{threads}{number of cpus to use with mark.exe if positive or number of cpus to remain idle if negative}
 
 \item{hessian}{if TRUE specifies to MARK to use hessian rather than second partial matrix}
-
-\item{accumulate}{if TRUE accumulate like data values into frequencies}
 
 \item{allgroups}{Logical variable; if TRUE, all groups are created from
 factors defined in \code{groups} even if there are no observations in the
@@ -162,13 +128,7 @@ group}
 history(ch) for ORDMS, CRDMS, RDMSOccRepro models; it can contain one more value beyond what is
 in ch for an unobservable state except for RDMSOccRepro which is used to specify strata ordering (eg 0 not-occupied, 1 occupied no repro, 2 occupied with repro.}
 
-\item{counts}{named list of numeric vectors (one group) or matrices (>1
-group) containing counts for mark-resight models}
-
-\item{icvalues}{numeric vector of individual covariate values for computation of real values}
-
-\item{wrap}{if TRUE, data lines are wrapped to be length 80; if length of a row is not a 
-problem set to FALSE and it will run faster}
+\item{counts}{named list of numeric vectors (one group) or matrices (>1 group) containing counts for mark-resight models}
 
 \item{events}{vector of character events for Hidden Markov models}
 
@@ -262,6 +222,12 @@ Notes:
 1) Examples may generate a fair number of files from RMark and SimMark. To cleanup, use cleanup(ask=FALSE) to 
 remove mark files and cleanup(ask=FALSE,prefix="simmark") to delete SimMark files. Alternatively you can set delete=TRUE as argument in simmark
 2) Some of these arguments to the function have been carried over from RMark mark function out of ease and they may not necessarily be useful.
+
+The following parameters are only relevant if data is not a processed data list.
+begin.time, model, groups, age.var, initial.ages, age.unit, allgroups, strata.labels, counts, events, time.intervals
+
+The following parameters are only relevant if ddl is not specified
+design.parameters, right
 }
 \seealso{
 \code{\link{make.simmark.model}}, \code{\link{run.simmark.model}},
