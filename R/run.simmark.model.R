@@ -40,32 +40,43 @@ function(model,invisible=FALSE,prefix="simmark",threads=-1,ignore.stderr=FALSE,k
 # Write input file to temp file 
 #
   writeLines(model$input,inputfile)
-
-  markpath=create_markpath()
-	 
-  if(is.null(markpath))
+# Windows operating system
+  if(os=="mingw32")
   {
-    if(os == "mingw32")
-      stop("mark.exe, mark32.exe or mark64.exe cannot be found. Add to system path or specify MarkPath object (e.g., MarkPath='C:/Programme/Mark'")
-    else
-      stop("MARK executable could not be found.")
-  }
-  if(RunMark){
-    if(.Platform$GUI[1]=="RTerm")
+    markpath=getOption("RMark.markpath")
+    if(is.null(markpath))
     {
-      if(invisible)
-        system(paste(markpath, " i=",inputfile," o=", outfile," threads=", threads,sep = ""),
-               ignore.stdout=TRUE,ignore.stderr=TRUE)
-      else
-        system(paste(markpath, " i=",inputfile," o=", outfile,
-                     " threads=", threads,sep = ""),ignore.stderr=ignore.stderr)
-      
-    }else
-    {
-      system(paste(markpath, " i=",inputfile," o=", outfile,
-                   " threads=", threads,sep = ""),invisible=TRUE,ignore.stderr=ignore.stderr)
-      if(file.exists("fort.0"))unlink("fort.0")
+      cat("mark.exe, mark32.exe or mark64.exe cannot be found. Add to system path or specify MarkPath object (e.g., MarkPath='C:/Programme/Mark'")
+      return(NULL)
     }
+    if(RunMark)
+      if(.Platform$GUI[1]=="RTerm")
+      {
+        if(invisible)
+          system(paste(markpath, " i=",inputfile," o=", outfile,
+                       " batch threads=", threads,sep = ""),ignore.stdout=TRUE,ignore.stderr=TRUE)
+        else
+          system(paste(markpath, " i=",inputfile," o=", outfile,
+                       " threads=", threads,sep = ""),ignore.stderr=ignore.stderr)
+        
+      }else
+      {
+        system(paste(markpath, " i=",inputfile," o=", outfile,
+                     " batch threads=", threads,sep = ""),invisible=TRUE,ignore.stderr=ignore.stderr)
+        if(file.exists("fort.0"))unlink("fort.0")
+      }
+  } else
+# Non Windows operating systems
+  {
+    if(!exists("MarkPath"))MarkPath=""
+    if(RunMark)
+      if(invisible)
+        system(paste("mark i=",inputfile," o=", outfile,
+                     "batch threads=", threads,sep = ""),ignore.stderr=ignore.stderr)
+    else
+      system(paste("mark i=",inputfile," o=", outfile,
+                   " threads=", threads,sep = ""),ignore.stderr=ignore.stderr)
+    
   }
   
   model$output=basefile
