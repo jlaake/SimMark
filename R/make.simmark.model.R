@@ -527,20 +527,18 @@ DMnames=unique(sapply(strsplit(colnames(complete.design.matrix),":"),function(x)
 missingParam=!DMnames%in%names(param)
 if(any(missingParam))
   stop("Following parameters have not been assigned values: ",DMnames[missingParam])
-for(i in 1:length(names(parameters)))
+for(pn in names(parameters))
 {
-    j=which(names(param)==names(parameters)[i])
-    if(length(j)!=0)
-    {
-      iname=param.names[j]
-      jname=names(parameters)[j]
-      if(param.link=="identity")
-        icol=grep(paste(" ",iname," ",sep=""),paste(" ",rownames(complete.design.matrix),sep=""))
-      else
-        icol=grep(paste(" ",jname,":",sep=""),paste(" ",colnames(complete.design.matrix),sep=""))
-      if(!length(icol)==length(param[[jname]])) stop(paste("For ",iname," ",length(param[[jname]])," values specified for ",length(icol)," parameter(s)",sep=""))
-      parmvals=c(parmvals,param[[j]])
-    }
+  j=which(names(param)==pn)
+  if(length(j)!=0)  # skip if no specified values like when p=c or fixed parameter with single value
+  {
+    if(param.link=="identity")
+      icol=grep(paste(" ",pn," ",sep=""),paste(" ",rownames(complete.design.matrix),sep=""))
+    else
+      icol=grep(paste(" ",pn,":",sep=""),paste(" ",colnames(complete.design.matrix),sep=""))
+    if(!length(icol)==length(param[[pn]])) stop(paste("For ",pn," ",length(param[[pn]])," values specified for ",length(icol)," parameter(s)",sep=""))
+    parmvals=c(parmvals,param[[pn]])
+  }
 }
 write(paste(paste(parmvals,collapse=" "),";",sep=""),file=outfile,append=TRUE)
 if(!is.null(real))
