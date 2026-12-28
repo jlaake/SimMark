@@ -527,13 +527,15 @@ DMnames=unique(sapply(strsplit(colnames(complete.design.matrix),":"),function(x)
 missingParam=!DMnames%in%names(param)
 if(any(missingParam))
   stop("Following parameters have not been assigned values: ",DMnames[missingParam])
+pnlist=as.list(param.names)
+names(pnlist)=names(parameters)
 for(pn in names(parameters))
 {
   j=which(names(param)==pn)
   if(length(j)!=0)  # skip if no specified values like when p=c or fixed parameter with single value
   {
     if(param.link=="identity")
-      icol=grep(paste(" ",pn," ",sep=""),paste(" ",rownames(complete.design.matrix),sep=""))
+      icol=grep(paste(" ",pnlist[[pn]]," ",sep=""),paste(" ",rownames(complete.design.matrix),sep=""))
     else
       icol=grep(paste(" ",pn,":",sep=""),paste(" ",colnames(complete.design.matrix),sep=""))
     if(!length(icol)==length(param[[pn]])) stop(paste("For ",pn," ",length(param[[pn]])," values specified for ",length(icol)," parameter(s)",sep=""))
@@ -964,14 +966,14 @@ create.agenest.var=function(data,init.agevar,time.intervals)
       string=paste(string,"\nproc simulate occasions=",nocc," groups=",number.of.groups," etype=",etype, " Nodes=",nodes,sep="")
     else{
       if(is.null(data$eventsp))
-        string=paste("\nproc simulate occasions=",nocc," groups=",number.of.groups," etype=",etype, 
+        string=paste(string,"\nproc simulate occasions=",nocc," groups=",number.of.groups," etype=",etype, 
                      " events=",length(data$events),sep="")
       else
-        string=paste("\nproc simulate occasions=",nocc," groups=",number.of.groups," etype=",etype, 
+        string=paste(string,"\nproc simulate occasions=",nocc," groups=",number.of.groups," etype=",etype, 
                      " events=",length(data$events), " eventsp=",length(data$eventsp)," eventsLR=",length(data$eventsLR)," eventsBR=",length(data$eventsBR),sep="")
     }
   } else
-      string=paste("\nproc simulate occasions=",sum(nocc.secondary)," groups=",number.of.groups," etype=",etype," Nodes=",nodes,sep="")
+      string=paste(string,"\nproc simulate occasions=",sum(nocc.secondary)," groups=",number.of.groups," etype=",etype," Nodes=",nodes,sep="")
   if(!is.null(chat))string=paste(string," chat = ",chat," ",sep="")
   if(model.list$strata)string=paste(string," strata=",data$nstrata,sep="")
   if(!is.null(simdata))

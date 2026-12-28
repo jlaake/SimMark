@@ -28,9 +28,9 @@ simmark(
   param.link = NULL,
   simfile = "simresults.bin",
   simdata = NULL,
-  invisible = TRUE,
+  invisible = NULL,
   mixtures = 1,
-  silent = FALSE,
+  silent = NULL,
   options = NULL,
   delete = FALSE,
   chat = NULL,
@@ -105,7 +105,7 @@ on the right and open on left and vice-versa if FALSE}
 
 \item{mixtures}{number of mixtures for heterogeneity model or number of secondary samples for MultScaleOcc model}
 
-\item{silent}{if TRUE, errors that are encountered are suppressed}
+\item{silent}{no longer a separate function for this argument; if set and invisible is NULL will be passed to invisible}
 
 \item{options}{character string of options for Proc Estimate statement in MARK .inp file}
 

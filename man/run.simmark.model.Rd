@@ -9,7 +9,6 @@ run.simmark.model(
   invisible = FALSE,
   prefix = "simmark",
   threads = -1,
-  ignore.stderr = FALSE,
   keep.input = FALSE,
   simfile,
   delete = FALSE
@@ -23,8 +22,6 @@ run.simmark.model(
 \item{prefix}{base portion of filename with numeric value added for a series of model (eg simmark001,simmark002 etc)}
 
 \item{threads}{number of cpus to use with mark.exe if positive or number of cpus to remain idle if negative}
-
-\item{ignore.stderr}{If set TRUE, messages from mark.exe are suppressed; they are automatically suppressed with Rterm}
 
 \item{keep.input}{if TRUE, keeps input field in the model}
 

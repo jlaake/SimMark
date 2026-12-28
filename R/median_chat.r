@@ -53,7 +53,7 @@ compute_median_chat=function(model,ddl=NULL,chat.range=c(1,3),npts=10,nsample=10
     } else
     {
       test$input[1]=gsub(paste("chat = ",prev.chat,sep=""),paste("chat = ",chat,sep=""),test$input[1])
-      test<-suppressMessages(run.simmark.model(test,invisible=TRUE,threads=-1,ignore.stderr=TRUE,keep.input=TRUE,simfile=test$simfile,delete=TRUE))
+      test<-suppressMessages(run.simmark.model(test,invisible=TRUE,threads=-1,keep.input=TRUE,simfile=test$simfile,delete=TRUE))
     }
     simchat=test$simresults[,"Deviance"]/test$simresults[,"df.dev"]
     if(debug)cat("\nTrue chat = ",chat,"\n Observed chats= ",simchat,"\n")

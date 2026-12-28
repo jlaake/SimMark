@@ -111,7 +111,7 @@
 #' @param simdata if not NULL it should specify a data file where the numsims simulated data sets are stored; in this case simfile is not used because estimations and summary do not occur
 #' @param invisible If TRUE, window for running MARK is hidden
 #' @param mixtures number of mixtures for heterogeneity model or number of secondary samples for MultScaleOcc model
-#' @param silent if TRUE, errors that are encountered are suppressed
+#' @param silent no longer a separate function for this argument; if set and invisible is NULL will be passed to invisible
 #' @param options character string of options for Proc Estimate statement in MARK .inp file
 #' @param delete if TRUE the output files are deleted after the results are extracted
 #' @param chat value of chat used for profile intervals
@@ -153,9 +153,17 @@ simmark <-
 function(data,ddl=NULL,begin.time=1,model.name=NULL,model="CJS",title="",model.parameters=list(),
 design.parameters=list(), right=TRUE, groups = NULL, age.var = NULL, initial.ages = 0, age.unit = 1, time.intervals = NULL,
 numsims=1,seed=0, releases=NULL,marked=NULL,beta=NULL,real=NULL,param.link=NULL,simfile="simresults.bin",simdata=NULL,
-invisible=TRUE,mixtures=1,silent=FALSE,options=NULL,delete=FALSE,chat=NULL,mlogit0=TRUE,threads=-1,hessian=FALSE,
+invisible=NULL,mixtures=1,silent=NULL,options=NULL,delete=FALSE,chat=NULL,mlogit0=TRUE,threads=-1,hessian=FALSE,
 allgroups=FALSE,strata.labels=NULL,counts=NULL,events=NULL,nodes=101,useddl=FALSE,check.model=FALSE,run=TRUE,keep.input=FALSE)
 {
+  # silent is deprecated and is passed to invisible if invisible is NULL; if no setting for invisible 
+  # it is set to TRUE
+  if(is.null(invisible))
+    if(!is.null(silent)) 
+      invisible=silent
+  else
+    invisible=TRUE
+  
 # Unused function arguments set to default values 
   default.fixed=TRUE
   icvalues=NULL
@@ -261,13 +269,10 @@ else
 #
 if(run)
 {
-  if(silent)
-    runmodel<-suppressMessages(run.simmark.model(model,invisible=invisible,threads=threads,ignore.stderr=silent,keep.input=keep.input,simfile=simfile,delete=delete))
-  else
-    runmodel<-run.simmark.model(model,invisible=invisible,threads=threads,ignore.stderr=silent,keep.input=keep.input,simfile=simfile,delete=delete)
+  runmodel<-run.simmark.model(model,invisible=invisible,threads=threads,keep.input=keep.input,simfile=simfile,delete=delete)
   if(is.null(runmodel))
   {
-    if(!silent)message("\n\n********Following model failed to run :",model$model.name,"**********\n\n")
+    message("\n\n********Following model failed to run :",model$model.name,"**********\n\n")
     return(invisible())
   }
   runmodel$simfile=simfile

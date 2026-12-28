@@ -8,7 +8,6 @@
 #' @param invisible if TRUE, execution of MARK.EXE is hidden from view
 #' @param prefix base portion of filename with numeric value added for a series of model (eg simmark001,simmark002 etc)
 #' @param threads number of cpus to use with mark.exe if positive or number of cpus to remain idle if negative
-#' @param ignore.stderr If set TRUE, messages from mark.exe are suppressed; they are automatically suppressed with Rterm
 #' @param keep.input if TRUE, keeps input field in the model
 #' @param simfile simulation binary filename
 #' @param delete if TRUE, deletes input and output files
@@ -22,7 +21,7 @@
 #' \code{\link{simmark}}
 #' @keywords model
 run.simmark.model <-
-function(model,invisible=FALSE,prefix="simmark",threads=-1,ignore.stderr=FALSE,keep.input=FALSE,simfile,delete=FALSE)
+function(model,invisible=FALSE,prefix="simmark",threads=-1,keep.input=FALSE,simfile,delete=FALSE)
 {
 # -----------------------------------------------------------------------------------------------------------------------
   os=R.Version()$os
@@ -40,6 +39,17 @@ function(model,invisible=FALSE,prefix="simmark",threads=-1,ignore.stderr=FALSE,k
 # Write input file to temp file 
 #
   writeLines(model$input,inputfile)
+  # setup string for run
+  if(invisible)
+  {
+    runstring=paste(" batch threads= ",threads," ",sep="")
+    intern=TRUE
+  } else
+  {
+    intern=FALSE
+    runstring=paste(" threads= ",threads," ",sep="")
+  }
+  
 # Windows operating system
   if(os=="mingw32")
   {
@@ -50,35 +60,41 @@ function(model,invisible=FALSE,prefix="simmark",threads=-1,ignore.stderr=FALSE,k
       return(NULL)
     }
     if(RunMark)
-      if(.Platform$GUI[1]=="RTerm")
-      {
-        if(invisible)
-          system(paste(markpath, " i=",inputfile," o=", outfile,
-                       " batch threads=", threads,sep = ""),ignore.stdout=TRUE,ignore.stderr=TRUE)
-        else
-          system(paste(markpath, " i=",inputfile," o=", outfile,
-                       " threads=", threads,sep = ""),ignore.stderr=ignore.stderr)
-        
-      }else
-      {
-        system(paste(markpath, " i=",inputfile," o=", outfile,
-                     " batch threads=", threads,sep = ""),invisible=TRUE,ignore.stderr=ignore.stderr)
-        if(file.exists("fort.0"))unlink("fort.0")
-      }
+        status=system(paste(markpath, " i=",inputfile," o=", outfile,runstring,sep = ""),intern=intern)
   } else
 # Non Windows operating systems
   {
     if(!exists("MarkPath"))MarkPath=""
     if(RunMark)
-      if(invisible)
-        system(paste("mark i=",inputfile," o=", outfile,
-                     "batch threads=", threads,sep = ""),ignore.stderr=ignore.stderr)
-    else
-      system(paste("mark i=",inputfile," o=", outfile,
-                   " threads=", threads,sep = ""),ignore.stderr=ignore.stderr)
-    
+       status=system(paste("mark i=",inputfile," o=", outfile, runstring,sep = ""),intern=intern)
   }
-  
+  if(file.exists("fort.0"))unlink("fort.0")
+  #
+  # Read in the output file
+  #
+  if(file.exists(outfile))
+    out=readLines(outfile)
+  else
+    stop("\nOutput file does not exist. Was unable to run MARK\n")
+#
+# Check if MARK run was successful
+#
+  if(intern)
+  {
+    if(any(grepl("STOP ERROR",status,ignore.case=FALSE,fixed=TRUE)))
+    {
+      cat("\n***Error encountered in MARK. Run not successful. Output shown below.***\n")
+      errline=grepl("ERROR",out,ignore.case=FALSE,fixed=TRUE)
+      stop(paste(out[errline],sep="\n"))
+    }
+  } else
+  {
+    if(any(grepl("ERROR",out,ignore.case=FALSE,fixed=TRUE)))
+    {
+      stop("\n***Error encountered in MARK. Run not successful.***\n")
+    }
+  }
+
   model$output=basefile
   model=summarize.simmark(model,simfile)
   if(!keep.input)model$input=NULL

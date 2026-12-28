@@ -4,7 +4,7 @@ check_dlabel_length=function(ngroups=1,nstrata=3,nspeciesocc=2)
   fdir=system.file(package="RMark")	
   fdir=file.path(fdir,"models.txt")	
   model_definitions=read.delim(fdir,header=TRUE,
-                               colClasses=c("numeric","character","character",rep("logical",4),rep("numeric",3),rep("logical",3),"character"))
+                               colClasses=c("numeric","character","character",rep("logical",4),rep("numeric",3),rep("logical",5),"character"))
   for(i in 1:nrow(model_definitions))
   {
       cat("\nchecking ",model_definitions$model[i])
