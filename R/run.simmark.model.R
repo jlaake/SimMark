@@ -49,7 +49,8 @@ function(model,invisible=FALSE,prefix="simmark",threads=-1,keep.input=FALSE,simf
     intern=FALSE
     runstring=paste(" threads= ",threads," ",sep="")
   }
-  
+  rterm=FALSE
+  if(.Platform$GUI[1]%in%c("RTerm","X11","Tk","AQUA","unknown"))rterm=TRUE
 # Windows operating system
   if(os=="mingw32")
   {
@@ -60,13 +61,19 @@ function(model,invisible=FALSE,prefix="simmark",threads=-1,keep.input=FALSE,simf
       return(NULL)
     }
     if(RunMark)
-        status=system(paste(markpath, " i=",inputfile," o=", outfile,runstring,sep = ""),intern=intern)
+      if(rterm)
+          status=system(paste(markpath, " i=",inputfile," o=", outfile,runstring,sep = ""),intern=intern,ignore.stderr=TRUE)
+      else
+          status=system(paste(markpath, " i=",inputfile," o=", outfile,runstring,sep = ""),intern=intern)
   } else
 # Non Windows operating systems
   {
     if(!exists("MarkPath"))MarkPath=""
     if(RunMark)
-       status=system(paste("mark i=",inputfile," o=", outfile, runstring,sep = ""),intern=intern)
+      if(rterm)
+         status=system(paste("mark i=",inputfile," o=", outfile, runstring,sep = ""),intern=intern,ignore.stderr=TRUE)
+      else
+         status=system(paste("mark i=",inputfile," o=", outfile, runstring,sep = ""),intern=intern)
   }
   if(file.exists("fort.0"))unlink("fort.0")
   #
@@ -79,7 +86,7 @@ function(model,invisible=FALSE,prefix="simmark",threads=-1,keep.input=FALSE,simf
 #
 # Check if MARK run was successful
 #
-  if(intern)
+  if(intern&!rterm)
   {
     if(any(grepl("STOP ERROR",status,ignore.case=FALSE,fixed=TRUE)))
     {
@@ -91,7 +98,9 @@ function(model,invisible=FALSE,prefix="simmark",threads=-1,keep.input=FALSE,simf
   {
     if(any(grepl("ERROR",out,ignore.case=FALSE,fixed=TRUE)))
     {
-      stop("\n***Error encountered in MARK. Run not successful.***\n")
+      cat("\n***Error encountered in MARK. Run not successful. Output shown below.***\n")
+      errline=grepl("ERROR",out,ignore.case=FALSE,fixed=TRUE)
+      stop(paste(out[errline],sep="\n"))
     }
   }
 
